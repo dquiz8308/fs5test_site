@@ -2964,3 +2964,23 @@
     initializeLiveNotifications();
     initialize();
 })();
+
+
+// Add a simple lineup drill-down to the Pro Bowl showcase.
+(function () {
+    var card = document.getElementById("pro-bowl-card");
+    var teams = document.getElementById("pro-bowl-teams");
+    if (!card || !teams) return;
+
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "pro-bowl-details-toggle";
+    button.setAttribute("aria-expanded", "false");
+    button.textContent = "View team lineups and player scores";
+    button.addEventListener("click", function () {
+        var expanded = card.classList.toggle("is-expanded");
+        button.setAttribute("aria-expanded", expanded ? "true" : "false");
+        button.textContent = expanded ? "Hide team lineups" : "View team lineups and player scores";
+    });
+    card.insertBefore(button, teams);
+})();
