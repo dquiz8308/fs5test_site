@@ -23,6 +23,15 @@
     // persistent Sleeper user IDs. Prefer this exact bridge over display names,
     // which are often unrelated to the manager's historical profile.
     var SLEEPER_TO_HISTORICAL_OWNER_IDS = { "873396844556914688": 5, "994287491060473856": 8, "995754366676115456": 1, "995758683596402688": 11, "995760405496623104": 12, "995774054126727168": 2, "995776035922739200": 4, "996081602834870272": 10, "997351128473841664": 6, "1386037394611929088": 3, "1387603074578681856": 9, "1397338882659340288": 7 };
+    // Pro Bowl selections are intentionally authored in site code so visitors
+    // cannot change who represents each division. Fill the fixed player ID
+    // arrays when Week 17 selections are announced. Starter IDs are a subset of
+    // the hardcoded roster IDs and follow the league's regular lineup rules.
+    var PRO_BOWL_TEAMS = [
+        { name: "Smokey Road", logo: "/divisions/artwork/smokey-road.png", accent: "#ef6c18", rosterIds: [], starterIds: [] },
+        { name: "Evans", logo: "/divisions/artwork/evans.png", accent: "#d7b866", rosterIds: [], starterIds: [] },
+        { name: "Madras", logo: "/divisions/artwork/madras.png", accent: "#df3333", rosterIds: [], starterIds: [] }
+    ];
     var state = {
         currentWeek: 1,
         selectedWeek: 1,
@@ -50,6 +59,8 @@
         notificationEventTimes: {},
         notificationMatchupStates: {},
         notificationsPrimed: false,
+        proBowlVisible: false,
+        proBowlManuallyToggled: false,
         iceNotificationStates: {},
         iceNotificationsPrimed: false,
         statsWeek: null,
@@ -84,6 +95,10 @@
     var heading = $("scoreboard-heading");
     var kicker = $("scoreboard-kicker");
     var badge = $("week-badge");
+    var proBowlToggle = $("pro-bowl-toggle");
+    var proBowlCard = $("pro-bowl-card");
+    var proBowlTeams = $("pro-bowl-teams");
+    var proBowlRosterNote = $("pro-bowl-roster-note");
     var notificationsToggle = $("live-notifications-toggle");
     var notificationsLabel = $("live-notifications-label");
     var liveEventTicker = $("live-event-ticker");
@@ -2182,6 +2197,67 @@
         });
     }
 
+    function setProBowlVisibility(visible, manual) {
+        state.proBowlVisible = Boolean(visible);
+        if (manual) state.proBowlManuallyToggled = true;
+        if (proBowlCard) proBowlCard.hidden = !state.proBowlVisible;
+        if (proBowlToggle) {
+            proBowlToggle.setAttribute("aria-pressed", state.proBowlVisible ? "true" : "false");
+            proBowlToggle.textContent = state.proBowlVisible ? "Hide Pro Bowl" : "Show Pro Bowl";
+        }
+    }
+
+    function syncDefaultProBowlVisibility() {
+        if (!state.proBowlManuallyToggled) setProBowlVisibility(Number(state.currentWeek) === 17, false);
+    }
+
+    function renderProBowlCard() {
+        if (!proBowlTeams) return;
+        proBowlTeams.replaceChildren();
+        var anyRosterPlayers = PRO_BOWL_TEAMS.some(function (team) { return team.rosterIds.length > 0; });
+        PRO_BOWL_TEAMS.forEach(function (team) {
+            var ids = team.rosterIds;
+            var starterIds = team.starterIds;
+            var starterSet = new Set(starterIds.map(String));
+            var benchIds = ids.filter(function (id) { return !starterSet.has(String(id)); });
+            var total = starterIds.reduce(function (sum, id) { return sum + getPlayerPoints(id); }, 0);
+            var panel = document.createElement("section");
+            panel.className = "pro-bowl-team";
+            panel.style.setProperty("--pro-bowl-accent", team.accent);
+            var header = document.createElement("div");
+            header.className = "pro-bowl-team__head";
+            header.innerHTML = '<img src="' + esc(team.logo) + '" alt=""><div><h3>' + esc(team.name) + '</h3><span>' + ids.length + ' roster players · ' + starterIds.length + ' starters</span></div><strong>' + formatScore(total) + '</strong>';
+            panel.appendChild(header);
+            var lineup = document.createElement("div");
+            lineup.className = "pro-bowl-team__lineup";
+            if (starterIds.length) {
+                var startersHeading = document.createElement("h4");
+                startersHeading.className = "pro-bowl-lineup-label";
+                startersHeading.textContent = "Starting Lineup";
+                lineup.appendChild(startersHeading);
+                starterIds.forEach(function (id) { lineup.appendChild(renderPlayer(id, true, true)); });
+            }
+            if (benchIds.length) {
+                var benchHeading = document.createElement("h4");
+                benchHeading.className = "pro-bowl-lineup-label";
+                benchHeading.textContent = "Bench";
+                lineup.appendChild(benchHeading);
+                benchIds.forEach(function (id) { lineup.appendChild(renderPlayer(id, false, false)); });
+            }
+            if (!ids.length) {
+                var note = document.createElement("p");
+                note.className = "muted";
+                note.textContent = "Roster selections will be added ahead of Week 17.";
+                lineup.appendChild(note);
+            }
+            panel.appendChild(lineup);
+            proBowlTeams.appendChild(panel);
+        });
+        if (proBowlRosterNote) proBowlRosterNote.hidden = anyRosterPlayers;
+        var label = $("pro-bowl-week-label");
+        if (label) label.textContent = "Week " + state.selectedWeek;
+    }
+
     function renderMatchups(matchups, week) {
         grid.replaceChildren();
         renderLiveGuide();
@@ -2189,6 +2265,8 @@
         heading.textContent = weekLabel(week);
         badge.textContent = "Week " + week;
         state.matchups = Array.isArray(matchups) ? matchups : [];
+        syncDefaultProBowlVisibility();
+        renderProBowlCard();
         renderIceWatch();
         analyzeLiveEvents(state.matchups, week);
         renderLiveTicker();
@@ -2204,7 +2282,7 @@
             groups.get(key).push(item);
         });
         if (!groups.size) {
-            grid.hidden = true; empty.hidden = false; empty.textContent = "No matchup data is available for this week."; return;
+            grid.hidden = true; empty.hidden = state.proBowlVisible; empty.textContent = "No matchup data is available for this week."; return;
         }
         grid.hidden = false; empty.hidden = true;
         orderedMatchupEntries(groups, week).forEach(function (entry) {
@@ -2602,6 +2680,9 @@
 
     function loadPlayerCache(requestId) {
         var ids = new Set();
+        PRO_BOWL_TEAMS.forEach(function (team) {
+            team.rosterIds.concat(team.starterIds).forEach(function (id) { if (id != null) ids.add(String(id)); });
+        });
         state.matchups.forEach(function (m) {
             (Array.isArray(m && m.players) ? m.players : []).forEach(function (id) { if (id != null) ids.add(String(id)); });
             (Array.isArray(m && m.starters) ? m.starters : []).forEach(function (id) { if (id != null) ids.add(String(id)); });
@@ -2827,6 +2908,7 @@
             if (detectedWeek !== state.currentWeek) {
                 var followedCurrentWeek = state.selectedWeek === state.currentWeek;
                 state.currentWeek = detectedWeek;
+                syncDefaultProBowlVisibility();
                 populateWeeks();
                 if (followedCurrentWeek) await loadWeek(detectedWeek);
                 else weekSelect.value = String(state.selectedWeek);
@@ -2850,6 +2932,7 @@
             if (!Number.isFinite(detectedWeek) || detectedWeek < CONFIG.firstWeek || detectedWeek > CONFIG.lastWeek) detectedWeek = CONFIG.firstWeek;
             state.currentWeek = Math.floor(detectedWeek);
             state.selectedWeek = state.currentWeek;
+            syncDefaultProBowlVisibility();
             state.rosters = Array.isArray(results[1]) ? results[1] : [];
             state.users = Array.isArray(results[2]) ? results[2] : [];
             state.schedule = Array.isArray(results[3]) ? results[3] : [];
@@ -2865,6 +2948,10 @@
 
     weekSelect.addEventListener("change", function () { loadWeek(Number(this.value)); });
     refreshButton.addEventListener("click", function () { loadWeek(state.selectedWeek); });
+    if (proBowlToggle) proBowlToggle.addEventListener("click", function () {
+        setProBowlVisibility(!state.proBowlVisible, true);
+        if (empty) empty.hidden = state.proBowlVisible || grid.childElementCount > 0;
+    });
     document.addEventListener("click", function (e) {
         if (e.target.matches("[data-close-modal]")) closeModals();
     });

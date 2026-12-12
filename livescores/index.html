@@ -96,6 +96,13 @@
   <div id="league-chaos" class="league-chaos" hidden></div>
   <div id="league-leaderboard" class="league-leaderboard" hidden></div>
   <div class="section-heading"><div><p id="scoreboard-kicker" class="section-kicker" hidden>WEEK</p><h2 id="scoreboard-heading">Regular Season</h2></div><span id="week-badge" class="section-badge">Week</span></div>
+  <div class="pro-bowl-controls"><div><strong>FS5 Pro Bowl</strong><span>Three division teams · Week 17 showcase</span></div><button id="pro-bowl-toggle" class="pro-bowl-toggle" type="button" aria-controls="pro-bowl-card" aria-pressed="false">Show Pro Bowl</button></div>
+  <section id="pro-bowl-card" class="pro-bowl-card matchup-card" aria-labelledby="pro-bowl-title" hidden>
+    <div class="matchup-card__head"><span>FS5 Pro Bowl</span><span id="pro-bowl-week-label">Week 17</span></div>
+    <div class="pro-bowl-card__intro"><h2 id="pro-bowl-title">FS5 Pro Bowl</h2><p>Smokey Road · Evans · Madras</p></div>
+    <div id="pro-bowl-teams" class="pro-bowl-teams"></div>
+    <p id="pro-bowl-roster-note" class="pro-bowl-roster-note" hidden>Division rosters will be announced ahead of Week 17. Rosters are maintained in site code.</p>
+  </section>
   <div id="matchup-grid" class="matchup-grid" aria-live="polite" aria-busy="true"></div>
   <div id="empty-state" class="empty-state" hidden>No matchup data is available for this week.</div>
 </section>
