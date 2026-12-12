@@ -1,6 +1,7 @@
 (function () {
     "use strict";
 
+
     var CONFIG = {
         leagueId: "1387297022695993344",
         season: 2026,
@@ -23,6 +24,15 @@
     // persistent Sleeper user IDs. Prefer this exact bridge over display names,
     // which are often unrelated to the manager's historical profile.
     var SLEEPER_TO_HISTORICAL_OWNER_IDS = { "873396844556914688": 5, "994287491060473856": 8, "995754366676115456": 1, "995758683596402688": 11, "995760405496623104": 12, "995774054126727168": 2, "995776035922739200": 4, "996081602834870272": 10, "997351128473841664": 6, "1386037394611929088": 3, "1387603074578681856": 9, "1397338882659340288": 7 };
+    // Pro Bowl selections are intentionally authored in site code so visitors
+    // cannot change who represents each division. Fill the fixed player ID
+    // arrays when Week 17 selections are announced. Starter IDs are a subset of
+    // the hardcoded roster IDs and follow the league's regular lineup rules.
+    var PRO_BOWL_TEAMS = [
+        { name: "Smokey Road", logo: "/divisions/artwork/smokey-road.png", accent: "#ef6c18", rosterIds: [], starterIds: [] },
+        { name: "Evans", logo: "/divisions/artwork/evans.png", accent: "#d7b866", rosterIds: [], starterIds: [] },
+        { name: "Madras", logo: "/divisions/artwork/madras.png", accent: "#df3333", rosterIds: [], starterIds: [] }
+    ];
     var state = {
         currentWeek: 1,
         selectedWeek: 1,
@@ -50,6 +60,8 @@
         notificationEventTimes: {},
         notificationMatchupStates: {},
         notificationsPrimed: false,
+        proBowlVisible: false,
+        proBowlManuallyToggled: false,
         iceNotificationStates: {},
         iceNotificationsPrimed: false,
         statsWeek: null,
@@ -74,6 +86,7 @@
         supplementalCache: new Map()
     };
 
+
     var $ = function (id) { return document.getElementById(id); };
     var weekSelect = $("week-select");
     var weekContext = $("week-context");
@@ -84,6 +97,10 @@
     var heading = $("scoreboard-heading");
     var kicker = $("scoreboard-kicker");
     var badge = $("week-badge");
+    var proBowlToggle = $("pro-bowl-toggle");
+    var proBowlCard = $("pro-bowl-card");
+    var proBowlTeams = $("pro-bowl-teams");
+    var proBowlRosterNote = $("pro-bowl-roster-note");
     var notificationsToggle = $("live-notifications-toggle");
     var notificationsLabel = $("live-notifications-label");
     var liveEventTicker = $("live-event-ticker");
@@ -95,12 +112,14 @@
         });
     }
 
+
     function fetchWithTimeout(url, options) {
         var controller = new AbortController();
         var timeout = setTimeout(function () { controller.abort(); }, CONFIG.requestTimeoutMs);
         var requestOptions = Object.assign({}, options || {}, { signal: controller.signal });
         return fetch(url, requestOptions).finally(function () { clearTimeout(timeout); });
     }
+
 
     function api(path) {
         var url = "/.netlify/functions/live-scores?source=app&path=" + encodeURIComponent(path);
@@ -113,6 +132,7 @@
             });
         });
     }
+
 
     function scoreboardApi(week) {
         var url = "/.netlify/functions/live-scores?source=scoreboard&week=" + encodeURIComponent(week) + "&season=" + encodeURIComponent(CONFIG.season);
@@ -130,6 +150,7 @@
             });
         });
     }
+
 
     function mapEspnScoreboard(data, week) {
         return (data && Array.isArray(data.events) ? data.events : []).map(function (event) {
@@ -157,6 +178,7 @@
         }).filter(function (game) { return game.home && game.away; });
     }
 
+
     function directScoreboardApi(week) {
         // ESPN permits this cross-origin request. It is only a fallback for a
         // temporary Netlify-function failure, so the normal server-side path
@@ -174,6 +196,7 @@
         });
     }
 
+
     function optionalApi(paths) {
         var i = 0;
         function next() {
@@ -183,14 +206,17 @@
         return next();
     }
 
+
     function setStatus(text, kind) {
         status.textContent = text;
         status.className = "live-status" + (kind ? " is-" + kind : "");
     }
 
+
     function notificationsSupported() {
         return "Notification" in window;
     }
+
 
     function updateNotificationsToggle() {
         if (!notificationsToggle || !notificationsLabel) return;
@@ -204,11 +230,13 @@
         else notificationsLabel.textContent = enabled ? "Notifications on" : "Notifications off";
     }
 
+
     function saveNotificationsPreference(enabled) {
         state.notificationsEnabled = Boolean(enabled);
         try { localStorage.setItem(NOTIFICATION_PREFERENCE_KEY, state.notificationsEnabled ? "true" : "false"); } catch (e) {}
         updateNotificationsToggle();
     }
+
 
     function sendLiveNotification(title, message, eventKey) {
         if (!state.notificationsEnabled || !notificationsSupported() || Notification.permission !== "granted") return;
@@ -222,6 +250,7 @@
             console.warn("FS5 live notification could not be displayed", error);
         }
     }
+
 
     function initializeLiveNotifications() {
         var saved = false;
@@ -244,6 +273,7 @@
         });
     }
 
+
     // Use Sleeper's custom team image when one is set. Sleeper stores custom
     // team images in user.metadata.avatar. If none is set, fall back to the
     // user's normal Sleeper avatar, then the site logo as a final fallback.
@@ -264,9 +294,11 @@
         return '/artwork/logo.png';
     }
 
+
     function avatarUrl(user) {
         return sleeperTeamImageUrl(user);
     }
+
 
     function teamImage(info, className) {
         var img = document.createElement("img");
@@ -288,11 +320,13 @@
         return img;
     }
 
+
     function defenseTeamLogoCode(team) {
         var code = String(team || "").trim().toLowerCase();
         var aliases = { jac: "jax", was: "wsh", lvr: "lv", oak: "lv", sd: "lac", stl: "lar" };
         return aliases[code] || code;
     }
+
 
     function playerImageUrl(playerId) {
         var player = playerMeta(playerId);
@@ -304,11 +338,13 @@
         return "https://sleepercdn.com/content/nfl/players/thumb/" + encodeURIComponent(playerId) + ".jpg";
     }
 
+
     function teamName(user) {
         if (!user) return "FS5 Team";
         var metadataName = user.metadata && user.metadata.team_name;
         return String(metadataName || user.display_name || user.username || "FS5 Team").trim();
     }
+
 
     function buildRosterMap() {
         var usersById = new Map();
@@ -336,6 +372,7 @@
         });
     }
 
+
     function populateWeeks() {
         weekSelect.replaceChildren();
         for (var week = CONFIG.firstWeek; week <= CONFIG.lastWeek; week++) {
@@ -348,10 +385,12 @@
         weekSelect.value = String(state.selectedWeek);
     }
 
+
     function formatScore(value) {
         var number = Number(value);
         return Number.isFinite(number) ? number.toFixed(2) : "0.00";
     }
+
 
     function matchupTotal(matchup) {
         if (!matchup) return 0;
@@ -360,6 +399,7 @@
         var standard = Number(matchup.points);
         return Number.isFinite(standard) ? standard : 0;
     }
+
 
     function normalizeMatchups(matchups) {
         var playerPoints = {};
@@ -378,7 +418,9 @@
         return normalized;
     }
 
+
     function weekLabel(week) { return week <= 14 ? "Regular Season" : "Postseason"; }
+
 
     function playerName(id) {
         var p = state.players[String(id)];
@@ -386,12 +428,15 @@
         return p.full_name || ((p.first_name || "") + " " + (p.last_name || "")).trim() || id;
     }
 
+
     function playerMeta(id) { return state.players[String(id)] || {}; }
+
 
     function playerPracticeStatus(player) {
         var value = player && (player.practice_participation || player.practiceParticipation || player.practice_status || player.practiceStatus);
         return String(value || '').trim();
     }
+
 
     function weekHasPublishedGames() {
         var selectedWeek = Number(state.selectedWeek);
@@ -401,6 +446,7 @@
             return !Number.isFinite(gameWeek) || gameWeek === selectedWeek;
         });
     }
+
 
     function playerAvailability(id) {
         var player = playerMeta(id) || {};
@@ -413,6 +459,7 @@
         var team = String(player.team || '').toUpperCase();
         var unavailableTitle = [player.status, player.injury_status || player.injuryStatus, player.injury_body_part || player.injuryBodyPart].filter(Boolean).join(' · ');
 
+
         if (player.active === false || /(?:^|\s)inactive(?:\s|$)/.test(rosterStatus)) {
             return { label: 'INACTIVE', kind: 'inactive', title: unavailableTitle || 'Not active for this NFL game' };
         }
@@ -423,9 +470,11 @@
         if (injuryStatus === 'doubtful') return { label: 'DOUBTFUL', kind: 'doubtful', title: unavailableTitle || 'Doubtful' };
         if (injuryStatus === 'questionable') return { label: 'GTD', kind: 'gtd', title: unavailableTitle || 'Game-time decision' };
 
+
         if (team && team !== 'FA' && weekHasPublishedGames() && !scheduleGameForTeam(team, state.selectedWeek)) {
             return { label: 'BYE', kind: 'bye', title: 'No NFL game this week' };
         }
+
 
         var practiceCode = practice.toUpperCase();
         if (/^(DNP|DID NOT PRACTICE)$/.test(practiceCode)) return { label: 'DNP', kind: 'practice', title: 'Did not practice' };
@@ -433,11 +482,13 @@
         return null;
     }
 
+
     function playerAvailabilityBadge(id, detail) {
         var availability = playerAvailability(id);
         if (!availability) return '';
         return '<span class="player-status-badge player-status-badge--' + availability.kind + (detail ? ' player-status-badge--detail' : '') + '" title="' + esc(availability.title) + '">' + esc(availability.label) + '</span>';
     }
+
 
     function directFantasyPoints(stats, scoring) {
         if (!stats || !scoring) return null;
@@ -454,6 +505,7 @@
         return used || Object.keys(stats).length ? total : null;
     }
 
+
     function getPlayerPoints(id) {
         var sleeperPoints = state.playerPoints && state.playerPoints[String(id)];
         if (Number.isFinite(Number(sleeperPoints))) return Number(sleeperPoints);
@@ -463,6 +515,7 @@
         if (state.league && state.league.scoring_settings) direct = directFantasyPoints(s, state.league.scoring_settings);
         return Number.isFinite(Number(direct)) ? Number(direct) : 0;
     }
+
 
     function getProjection(id) {
         var p = state.projections && state.projections[String(id)];
@@ -475,6 +528,7 @@
         return Number.isFinite(value) ? value : 0;
     }
 
+
     function getPreviousPlayerPoints(id) {
         var s = state.previousStats && state.previousStats[String(id)];
         if (!s) return null;
@@ -482,6 +536,7 @@
         var direct = scoring ? directFantasyPoints(s, scoring) : (s.pts_ppr != null ? Number(s.pts_ppr) : null);
         return direct == null || !Number.isFinite(Number(direct)) ? null : Number(direct);
     }
+
 
     function playerIsMatchupMvp(id) {
         var target = String(id);
@@ -508,17 +563,20 @@
         return !!best && best.id === target && best.points > 0;
     }
 
+
     function playerGameIsFinal(id) {
         var p = playerMeta(id) || {};
         var game = scheduleGameForTeam(p.team, state.selectedWeek);
         return gameStatus(game) === "complete";
     }
 
+
     function playerGameHasStarted(id) {
         var p = playerMeta(id) || {};
         var status = gameStatus(scheduleGameForTeam(p.team, state.selectedWeek));
         return status === "in_game" || status === "complete";
     }
+
 
     function playerTrendBadge(id) {
         // These badges describe fresh scoring activity. Historical week loads
@@ -540,6 +598,7 @@
         return badges.join('');
     }
 
+
     function playerGameStartMs(game) {
         if (!game) return NaN;
         // Prefer an actual kickoff timestamp. Do NOT parse a date-only Sleeper
@@ -559,6 +618,7 @@
         return NaN;
     }
 
+
     function playerGameCalendarDate(game) {
         if (!game) return "";
         if (game.eastern_date) return String(game.eastern_date);
@@ -570,6 +630,7 @@
         var dt = new Date(y, m - 1, d, 12, 0, 0, 0);
         return new Intl.DateTimeFormat("en-US", { weekday:"short", month:"short", day:"numeric", year:"numeric" }).format(dt);
     }
+
 
     function viewerKickoffText(start) {
         if (!Number.isFinite(start)) return "";
@@ -586,10 +647,12 @@
         }).format(new Date(start));
     }
 
+
     function playerGameInfo(id) {
         var p = playerMeta(id) || {};
         var game = scheduleGameForTeam(p.team, state.selectedWeek);
         if (!game) return null;
+
 
         var status = gameStatus(game);
         var start = playerGameStartMs(game);
@@ -598,6 +661,7 @@
         var team = String(p.team || "").toUpperCase();
         var opponent = team === home ? away : (team === away ? home : "");
         var location = opponent ? (team === home ? "vs " : "@ ") + opponent : "";
+
 
         // The player line intentionally mirrors Sleeper's useful game context:
         // LIVE  -> current quarter/clock + live score
@@ -608,8 +672,10 @@
         var stateClass = status === "complete" ? "final" : status === "in_game" ? "live" : "upcoming";
         var detailText = "";
 
+
         var hasScore = game.home_score != null && game.away_score != null &&
             Number.isFinite(Number(game.home_score)) && Number.isFinite(Number(game.away_score));
+
 
         if ((status === "in_game" || status === "complete") && hasScore) {
             var score = away + " " + game.away_score + " – " + home + " " + game.home_score;
@@ -632,6 +698,7 @@
             detailText = [kickoffText || "Kickoff time TBD", location].filter(Boolean).join(" · ");
         }
 
+
         return {
             game: game,
             status: status,
@@ -643,6 +710,7 @@
             scoreText: detailText
         };
     }
+
 
     function renderPlayer(id, started, showGameData) {
         var p = playerMeta(id);
@@ -663,6 +731,7 @@
         return row;
     }
 
+
     function renderLineups(roster) {
         var wrap = document.createElement("div");
         wrap.className = "lineup-area";
@@ -671,12 +740,14 @@
         var starterSet = new Set(starters.map(String));
         var bench = allPlayers.filter(function (id) { return !starterSet.has(String(id)); });
 
+
         var starterBox = document.createElement("div");
         starterBox.className = "lineup-box";
         starterBox.innerHTML = '<div class="lineup-title"><strong>Starting Lineup</strong><span>' + starters.length + ' players</span></div>';
         starters.forEach(function (id) { starterBox.appendChild(renderPlayer(id, true)); });
         if (!starters.length) starterBox.insertAdjacentHTML("beforeend", '<p class="muted">No starters returned by Sleeper.</p>');
         wrap.appendChild(starterBox);
+
 
         var benchDetails = document.createElement("details");
         benchDetails.className = "bench-details";
@@ -692,11 +763,13 @@
         return wrap;
     }
 
+
     function matchupProbability(a, b) {
         var rosterA = state.rosterMap.get(String(a.roster_id));
         var rosterB = state.rosterMap.get(String(b.roster_id));
         var scoreA = Number(a.points || 0);
         var scoreB = Number(b.points || 0);
+
 
         // Once every active starter on both sides has finished, there is no
         // remaining production to model. The completed scoreboard is definitive:
@@ -722,6 +795,7 @@
         return { a: prob * 100, b: (1 - prob) * 100, meanA: meanA, meanB: meanB, remainingA: remainingA, remainingB: remainingB };
     }
 
+
     function gameStatus(game) {
         if (!game) return '';
         var raw = game.status;
@@ -730,6 +804,7 @@
         if (status === 'final' || status === 'post' || status === 'post_game' || status === 'complete' || status === 'completed') return 'complete';
         if (status === 'in_game' || status === 'in_progress' || status === 'inprogress' || status === 'live' || status === 'playing') return 'in_game';
         if (status === 'pre_game' || status === 'pregame' || status === 'scheduled' || status === 'upcoming' || status === 'pre') return 'pre_game';
+
 
         var start = gameStartMs(game);
         if (Number.isFinite(start)) {
@@ -741,6 +816,7 @@
         }
         return '';
     }
+
 
     function gameStartMs(game) {
         if (!game) return NaN;
@@ -761,6 +837,7 @@
         return NaN;
     }
 
+
     function projectedRemaining(roster) {
         if (!roster) return 0;
         var weekly = selectedWeekRoster(roster);
@@ -772,13 +849,16 @@
             var projection = getProjection(id);
             var current = getPlayerPoints(id);
 
+
             // A finished NFL game has zero fantasy production remaining.
             if (status === 'complete') return sum;
+
 
             // Unknown schedule data: preserve the projection rather than inventing a game state.
             return sum + Math.max(0, projection - current);
         }, 0);
     }
+
 
     function erf(x) {
         var sign = x < 0 ? -1 : 1;
@@ -788,6 +868,7 @@
         var y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
         return sign * y;
     }
+
 
     function appendPredictor(card, teams) {
         var pred = matchupProbability(teams[0], teams[1]);
@@ -801,6 +882,7 @@
         section.innerHTML = '<div class="prob-wrap"><div class="prob-labels"><b>' + esc(aInfo ? aInfo.teamName : "Team A") + ' ' + pred.a.toFixed(0) + '%</b><span>WIN PROBABILITY</span><b>' + pred.b.toFixed(0) + '% ' + esc(bInfo ? bInfo.teamName : "Team B") + '</b></div><div class="' + trackClass + '"><div class="prob-lane" aria-hidden="true"><div class="prob-fill" style="width:' + pred.a.toFixed(2) + '%"></div><span class="prob-pulse"></span></div><div class="prob-thumb" style="left:' + pred.a.toFixed(2) + '%"><span class="prob-badge">' + Math.max(pred.a, pred.b).toFixed(0) + '%</span></div></div><div class="prob-sub">Remaining projection: ' + formatScore(pred.remainingA) + ' vs ' + formatScore(pred.remainingB) + '</div></div>';
         card.appendChild(section);
     }
+
 
     function nflTeamAliases(team) {
         var t = String(team || '').trim().toUpperCase();
@@ -826,12 +908,14 @@
         return [t];
     }
 
+
     function scheduleGameForTeam(team, week) {
         if (!team) return null;
         var aliases = nflTeamAliases(team);
         var targetWeek = Number(week != null ? week : state.selectedWeek);
         var cacheKey = String(targetWeek) + "|" + String(team).toUpperCase();
         if (state.gameCache.has(cacheKey)) return state.gameCache.get(cacheKey);
+
 
         // Sleeper is the authoritative source for fantasy-week/game state because
         // it reliably tells us whether the NFL game is pre_game, in_game or complete.
@@ -847,6 +931,7 @@
             return (homeMatch || awayMatch) && (!Number.isFinite(targetWeek) || !Number.isFinite(gameWeek) || gameWeek === targetWeek);
         }) : [];
 
+
         var espnGames = Array.isArray(state.nflGames) ? state.nflGames.filter(function (game) {
             var home = String(game.home || game.home_team || game.homeTeam || '').toUpperCase();
             var away = String(game.away || game.away_team || game.awayTeam || '').toUpperCase();
@@ -856,6 +941,7 @@
             return (homeMatch || awayMatch) && (!Number.isFinite(targetWeek) || !Number.isFinite(gameWeek) || gameWeek === targetWeek);
         }) : [];
 
+
         // Match the real-world ESPN game to the Sleeper game by both teams.
         var sleeper = sleeperGames[0] || null;
         var espn = espnGames[0] || null;
@@ -863,6 +949,7 @@
             state.gameCache.set(cacheKey, null);
             return null;
         }
+
 
         if (espn) {
             var merged = Object.assign({}, espn);
@@ -884,6 +971,7 @@
             return merged;
         }
 
+
         // ESPN did not return this game. Keep the Sleeper game so FINAL/LIVE/UPCOMING
         // state still works, but deliberately do not manufacture a kickoff time.
         var sleeperOnly = Object.assign({}, sleeper, {
@@ -902,6 +990,7 @@
         return sleeperOnly;
     }
 
+
     function playerAvailableTimePct(playerIds) {
         var values = [];
         (playerIds || []).filter(Boolean).forEach(function (id) {
@@ -909,6 +998,7 @@
             var team = meta && meta.team;
             var game = scheduleGameForTeam(team);
             if (!game) return;
+
 
             var status = String(game.status || "").toLowerCase();
             if (status === "complete") {
@@ -919,6 +1009,7 @@
                 values.push(100);
                 return;
             }
+
 
             if (status === "in_game" || status === "in progress" || status === "in_progress") {
                 var start = Date.parse(game.start_time || "");
@@ -932,37 +1023,46 @@
                 return;
             }
 
+
             values.push(50);
         });
+
 
         if (!values.length) return null;
         return Math.round(values.reduce(function (a,b) { return a + b; }, 0) / values.length);
     }
 
+
     function appendPlayingTimeBar(text, starters) {
         var pct = playerAvailableTimePct(starters);
         if (pct == null) return;
+
 
         var wrap = document.createElement("div");
         wrap.className = "playing-time-wrap";
         wrap.title = "Estimated available playing time remaining for active players";
 
+
         var label = document.createElement("div");
         label.className = "playing-time-label";
         label.innerHTML = "<span>Available Playing Time <strong>" + pct + "%</strong></span>";
 
+
         var track = document.createElement("div");
         track.className = "playing-time-track";
+
 
         var fill = document.createElement("div");
         fill.className = "playing-time-fill";
         fill.style.width = pct + "%";
+
 
         track.appendChild(fill);
         wrap.appendChild(label);
         wrap.appendChild(track);
         text.appendChild(wrap);
     }
+
 
     function statNumber(stats, keys) {
         for (var i = 0; i < keys.length; i++) {
@@ -971,6 +1071,7 @@
         }
         return 0;
     }
+
 
     function teamHasNewTouchdown(matchup) {
         var roster = state.rosterMap.get(String(matchup.roster_id));
@@ -990,6 +1091,7 @@
         return false;
     }
 
+
     function getScoreReaction(matchup, week) {
         if (Number(week) !== Number(state.currentWeek)) return null;
         var key = String(matchup.roster_id);
@@ -997,22 +1099,27 @@
         var previous = state.previousScores[key];
         var delta = previous == null ? 0 : now - Number(previous);
 
+
         // Check for a new TD independently of the score delta. Sleeper can update
         // the matchup score before the player stat feed reports the touchdown.
         // This lets the animation fire on the next refresh instead of being missed.
         if (teamHasNewTouchdown(matchup)) return { type: "touchdown", delta: delta };
+
 
         if (previous == null || !Number.isFinite(Number(previous))) return null;
         if (Math.abs(delta) < 0.001) return null;
         return { type: delta > 0 ? "up" : "down", delta: delta };
     }
 
+
     function matchupKey(matchup) { return String(matchup && matchup.matchup_id != null ? matchup.matchup_id : ""); }
+
 
     function teamLabel(matchup) {
         var info = state.rosterMap.get(String(matchup.roster_id));
         return info ? info.teamName : "Roster " + matchup.roster_id;
     }
+
 
     function getTeamPlayerIds(matchup) {
         var info = state.rosterMap.get(String(matchup.roster_id));
@@ -1020,6 +1127,7 @@
         var ids = Array.isArray(matchup.starters) ? matchup.starters.filter(Boolean) : (roster && Array.isArray(roster.starters) ? roster.starters.filter(Boolean) : []);
         return ids.map(String);
     }
+
 
     function selectedWeekRoster(rosterOrMatchup) {
         var source = rosterOrMatchup || {};
@@ -1034,6 +1142,7 @@
         };
     }
 
+
     function teamIsFinished(matchup) {
         var ids = getTeamPlayerIds(matchup);
         if (!ids.length) return false;
@@ -1047,6 +1156,7 @@
         });
     }
 
+
     function playerTouchdownDelta(id) {
         var now = state.stats && state.stats[String(id)];
         var before = state.previousStats && state.previousStats[String(id)];
@@ -1057,11 +1167,13 @@
         return Math.max(0, n - b);
     }
 
+
     function playerTouchdownTotal(id) {
         var stats = state.stats && state.stats[String(id)] || {};
         var keys = ["rec_td", "rush_td", "pass_td", "def_td", "fum_td", "st_td", "kr_td", "pr_td"];
         return keys.reduce(function (sum, key) { return sum + statNumber(stats, [key]); }, 0);
     }
+
 
     function appendEvent(message, icon, notify, notificationKey) {
         if (!message) return;
@@ -1074,6 +1186,7 @@
         state.eventHistory = state.eventHistory.slice(0, 12);
         if (notify) sendLiveNotification("FS5 Live Scores", message, eventKey || message);
     }
+
 
     function analyzeLiveEvents(matchups, week) {
         if (week !== state.currentWeek) return;
@@ -1095,11 +1208,13 @@
         state.eventHistory = state.eventHistory.filter(function(e){ return !e.at || Date.now()-e.at < 5*60*1000; });
     }
 
+
     function teamProjectedFinish(matchup) {
         var info = state.rosterMap.get(String(matchup.roster_id));
         var current = Number(matchup.points || 0);
         return current + projectedRemaining(info && info.roster);
     }
+
 
     function currentPlayingCount() {
         var count = 0, total = 0;
@@ -1113,6 +1228,7 @@
         return { active: count, total: total };
     }
 
+
     function mondayStarterIds(m) {
         var roster = state.rosterMap.get(String(m.roster_id));
         if (!roster || !roster.roster) return [];
@@ -1124,6 +1240,7 @@
             return Number.isFinite(start) && new Date(start).getDay() === 1 && gameStatus(game) !== 'complete';
         });
     }
+
 
     function sundayPlayersFinished(teams) {
         var sawSunday = false;
@@ -1144,6 +1261,7 @@
         return sawSunday;
     }
 
+
     function mondayProjectedForTeam(m) {
         var total = 0;
         mondayStarterIds(m).forEach(function(id){
@@ -1152,17 +1270,20 @@
         return total;
     }
 
+
     function matchupHasMondayTakeover(teams) {
         if (!teams || teams.length < 2 || !sundayPlayersFinished(teams)) return false;
         var mondayA = mondayStarterIds(teams[0]);
         var mondayB = mondayStarterIds(teams[1]);
         if (!mondayA.length && !mondayB.length) return false;
 
+
         var aPoints = Number(teams[0].points || 0), bPoints = Number(teams[1].points || 0);
         var gap = Math.abs(aPoints - bPoints);
         var mondayAProj = mondayProjectedForTeam(teams[0]);
         var mondayBProj = mondayProjectedForTeam(teams[1]);
         var totalMondayProj = mondayAProj + mondayBProj;
+
 
         // Monday only takes over when the remaining Monday production can realistically affect the outcome.
         // If the current leader's margin exceeds all projected Monday production, the matchup is effectively decided.
@@ -1171,10 +1292,12 @@
         return mondayAProj >= Math.max(0, bPoints - aPoints) || mondayBProj >= Math.max(0, aPoints - bPoints);
     }
 
+
     function formatEventTime(ts) {
         if (!ts) return '';
         try { return new Date(ts).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); } catch(e) { return ''; }
     }
+
 
     function oddsChangeReason(a, b) {
         var key = matchupKey(a) || (String(a.roster_id) + '-' + String(b.roster_id));
@@ -1197,11 +1320,13 @@
         return '🧠 The FS5 model shifted ' + Math.abs(change).toFixed(0) + '% toward ' + (change > 0 ? teamLabel(a) : teamLabel(b)) + ' as the remaining-player outlook changed.';
     }
 
+
     function renderLeagueChaos() {
         var box = $('league-chaos');
         if (!box) return;
         var groups = new Map();
         state.matchups.forEach(function(m){ var k=matchupKey(m); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(m); });
+
 
         // The Chaos Meter is a live-game feature. Hide it on historical/future
         // weeks, before kickoff, and once every matchup is officially final.
@@ -1219,6 +1344,7 @@
             return;
         }
 
+
         var close = 0, undecided = 0, monday = 0;
         groups.forEach(function(t){
             if(t.length<2) return;
@@ -1232,9 +1358,11 @@
         box.innerHTML='<div class="league-chaos__title">🌪️ FS5 CHAOS METER</div><div class="league-chaos__body"><strong>'+chaos+'</strong><span>'+close+' matchup'+(close===1?'':'s')+' in the danger zone · '+undecided+' still undecided'+(monday?' · '+monday+' going to Monday':'')+'</span></div><div class="league-chaos__track"><i style="width:'+Math.min(100,Math.max(10,close/Math.max(1,groups.size)*100))+'%"></i></div>';
     }
 
+
     function renderBroadcastHeader() {
         var box = $('fs5-broadcast');
         if (!box) return;
+
 
         var groups = new Map();
         state.matchups.forEach(function(m){
@@ -1242,6 +1370,7 @@
             if(!groups.has(k)) groups.set(k,[]);
             groups.get(k).push(m);
         });
+
 
         var rows = [];
         groups.forEach(function(t){
@@ -1251,11 +1380,13 @@
             }
         });
 
+
         var leader = state.matchups.slice().sort(function(a,b){return Number(b.points||0)-Number(a.points||0);})[0];
         var leagueLeader = leader ? teamLabel(leader) + ' leads the league at ' + formatScore(leader.points) + ' points.' : 'The scoreboard is ready.';
         var messages = [];
         var activeRows = rows.filter(function(r){ return !r.finished; });
         var finalRows = rows.filter(function(r){ return r.finished; });
+
 
         // A selected week can be completely pregame (especially Week 2+).
         // In that state, do not use live-game language such as "coming down to the wire"
@@ -1277,6 +1408,7 @@
         var pregameRows = rows.filter(function(r){ return !matchupHasStarted(r); });
         var weekHasStarted = rows.some(function(r){ return matchupHasStarted(r); });
 
+
         // FINAL matchups get their own postgame broadcast language. Do not use
         // live-game language, projected remaining points, Witching Hour, or
         // "coming down to the wire" messages once both NFL/fantasy sides are final.
@@ -1289,6 +1421,7 @@
             if (margin >= 20) messages.push('💥 Final margin: ' + winner + ' finished ' + formatScore(margin) + ' points ahead of ' + loser + '.');
             else if (margin < 5 && margin > 0) messages.push('😮 Final margin: just ' + formatScore(margin) + ' points separated ' + winner + ' and ' + loser + '.');
 
+
             // Highlight the highest individual fantasy scorer in the matchup when available.
             var idsA=getTeamPlayerIds(r.a), idsB=getTeamPlayerIds(r.b), ids=idsA.concat(idsB), best=null;
             ids.forEach(function(id){
@@ -1298,11 +1431,13 @@
             if(best && best.points>0) messages.push('⭐ ' + playerName(best.id) + ' led this matchup with ' + formatScore(best.points) + ' fantasy points.');
         });
 
+
         if (rows.length && !weekHasStarted && !finalRows.length) {
             // PREVIEW MODE: every matchup in the selected week is still waiting
             // for its first NFL game to kick off. Keep the booth focused on
             // projected scores, win probabilities, and the matchups to watch.
             messages.push('🎬 FS5 WEEK ' + state.selectedWeek + ' PREVIEW: The matchups are set. Here is what the booth is watching before kickoff.');
+
 
             var previewRows = rows.slice().sort(function(a,b){
                 return Math.max(b.p.a, b.p.b) - Math.max(a.p.a, a.p.b);
@@ -1317,6 +1452,7 @@
                 }
             });
 
+
             var topProjected = rows.slice().sort(function(a,b){
                 return (Number(b.p.meanA||0)+Number(b.p.meanB||0)) - (Number(a.p.meanA||0)+Number(a.p.meanB||0));
             })[0];
@@ -1326,6 +1462,7 @@
         } else if (activeRows.length) {
             var activeLeader = state.matchups.slice().sort(function(a,b){return Number(b.points||0)-Number(a.points||0);})[0];
             if (activeLeader) messages.push('🎙️ ' + teamLabel(activeLeader) + ' leads the league at ' + formatScore(activeLeader.points) + ' points.');
+
 
             activeRows.forEach(function(r){
                 var a=teamLabel(r.a), b=teamLabel(r.b), pa=Number(r.a.points||0), pb=Number(r.b.points||0);
@@ -1340,9 +1477,11 @@
                 if(r.p.a < 30 && r.p.b > 70) messages.push('🎯 The model has a strong opinion here: ' + b + ' owns ' + r.p.b.toFixed(0) + '% win probability.');
                 if(r.p.b < 30 && r.p.a > 70) messages.push('🎯 The model has a strong opinion here: ' + a + ' owns ' + r.p.a.toFixed(0) + '% win probability.');
 
+
                 var timePct=matchupPlayingTimePct(r.a,r.b);
                 if(timePct != null && timePct < 10 && (r.p.a < 70 || r.p.b < 70)) messages.push('🕯️ The Witching Hour is here in ' + a + ' vs ' + b + '. Less than 10% of the matchup remains.');
                 if(timePct != null && timePct < 25 && r.diff < 10) messages.push('⏳ ' + a + ' vs ' + b + ' is entering the late-game sweat. Less than a quarter of the matchup remains.');
+
 
                 var remA=projectedRemaining((state.rosterMap.get(String(r.a.roster_id))||{}).roster);
                 var remB=projectedRemaining((state.rosterMap.get(String(r.b.roster_id))||{}).roster);
@@ -1351,6 +1490,7 @@
                 else if(remB === 0 && remA > 0) messages.push('👀 ' + b + ' is done scoring. ' + a + ' still has ' + formatScore(remA) + ' projected points available.');
                 if(remA + remB > 0 && remA + remB < 10) messages.push('🧨 There are fewer than 10 projected points left in ' + a + ' vs ' + b + '. Every possession matters now.');
             });
+
 
             var active=currentPlayingCount();
             if(active.total) messages.push('👀 FS5 has ' + active.active + ' of ' + active.total + ' starters currently playing across the league.');
@@ -1362,12 +1502,15 @@
             messages.push('🎙️ FS5 POSTGAME: The scoreboard is final. The booth is breaking down the biggest performances and margins from the week.');
         }
 
+
         if(state.eventHistory && state.eventHistory.length && activeRows.length) {
             var latest=state.eventHistory[0];
             messages.push(latest.icon + ' Fresh off the live feed: ' + latest.message + '.');
         }
 
+
         if(!messages.length) messages.push('🎙️ FS5 POSTGAME: Final results are in.');
+
 
         var storageKey='fs5_broadcast_queue_' + CONFIG.leagueId + '_w' + state.selectedWeek;
         var queue=[];
@@ -1379,6 +1522,7 @@
         queue.push(text);
         queue=queue.filter(function(msg,idx){ return messages.indexOf(msg)!==-1 && queue.indexOf(msg)===idx; });
         try { localStorage.setItem(storageKey, JSON.stringify(queue.slice(-Math.max(messages.length-1,1)))); } catch(e) {}
+
 
         box.hidden=false;
         var displayText = text.replace(/^🎙️ FS5 LIVE:\s*/, '');
@@ -1396,11 +1540,13 @@
         if (track) track.textContent = displayText;
     }
 
+
     function renderWatching() {
         var box=$('fs5-watching'); if(!box)return;
         var c=currentPlayingCount();
         box.hidden=false; box.innerHTML='<span>👀 FS5 WATCHING</span><strong>'+c.active+' active player'+(c.active===1?'':'s')+'</strong><small>of '+c.total+' starters</small>';
     }
+
 
     function renderLeagueLeaderboard() {
         var box=$('league-leaderboard'); if(!box)return;
@@ -1432,6 +1578,7 @@
         box.innerHTML='<div class="leaderboard-title">🏆 LIVE LEAGUE LEADERBOARD</div><div class="leaderboard-columns"><div class="leaderboard-column"><div class="leaderboard-column-title">🏆 TOP 3 TEAMS</div>'+teamHtml+'</div><div class="leaderboard-column leaderboard-column--players"><div class="leaderboard-column-title">🔥 TOP 3 SCORING PLAYERS</div>'+playerHtml+'</div></div>';
     }
 
+
     function upcomingMatchupStat(a, b, prediction) {
         var projectedTotal = Number(prediction.meanA || 0) + Number(prediction.meanB || 0);
         var projectedMargin = Math.abs(Number(prediction.meanA || 0) - Number(prediction.meanB || 0));
@@ -1446,12 +1593,14 @@
             }
         });
 
+
         // Cycle the preview focus by matchup ID so neighboring cards surface
         // different useful data instead of repeating a generic zero-score joke.
         var id = matchupKey(a);
         var numericId = Number(id);
         var focus = Number.isFinite(numericId) ? Math.abs(numericId) % 4 :
             Math.abs(String(id).split('').reduce(function (sum, char) { return sum + char.charCodeAt(0); }, 0)) % 4;
+
 
         if (focus === 0 && topPlayer && topPlayer.projection > 0) {
             return '⚡ PLAYER TO WATCH · ' + esc(playerName(topPlayer.id)) + ' projects for ' + formatScore(topPlayer.projection) + ' points.';
@@ -1465,6 +1614,7 @@
         return '📏 PROJECTED MARGIN · ' + esc(teamLabel(favored)) + ' by ' + formatScore(projectedMargin) + ' points.';
     }
 
+
     function trashTalk(a,b) {
         var pa=Number(a.points||0), pb=Number(b.points||0), diff=Math.abs(pa-pb);
         var pred=matchupProbability(a,b), max=Math.max(pred.a,pred.b), min=Math.min(pred.a,pred.b);
@@ -1477,7 +1627,9 @@
         var finished=false;
         try { finished=teamIsFinished(a) && teamIsFinished(b); } catch(e) { finished=(remA===0 && remB===0); }
 
+
         if (!finished && !matchupHasStarted(a, b)) return upcomingMatchupStat(a, b, pred);
+
 
         /*
          * FINAL MATCHUPS: use a dedicated postgame bank. This prevents the
@@ -1548,11 +1700,13 @@
             if (!options.length) options.push('😈 TRASH TALK: Nobody has earned the bragging rights yet.');
         }
 
+
         if(!options.length) options.push('🎙️ FS5 BOOTH: The matchup is final, the numbers are official, and the group chat is already forming its opinions.');
         // Stable per matchup so the joke does not change every 10-second refresh.
         var hash=Math.abs((String(a.roster_id)+'|'+String(b.roster_id)+'|'+String(state.selectedWeek)).split('').reduce(function(h,c){return ((h<<5)-h)+c.charCodeAt(0)|0;},7));
         return options[hash % options.length];
     }
+
 
     function applyTrashTalkExpiry(el) {
         if (!el) return;
@@ -1563,11 +1717,13 @@
         }, 10000);
     }
 
+
     function appendPointsBank(card, teams) {
         var el=document.createElement('div'); el.className='points-bank';
         el.innerHTML=teams.map(function(m){var cur=Number(m.points||0), rem=projectedRemaining((state.rosterMap.get(String(m.roster_id))||{}).roster), total=Math.max(0,cur+rem), pct=total?Math.max(0,Math.min(100,cur/total*100)):0;return '<div class="points-bank__team"><div><span>💰 '+esc(teamLabel(m))+'</span><strong>'+formatScore(cur)+' banked</strong></div><div class="points-bank__track"><i style="width:'+pct.toFixed(1)+'%"></i></div><small>'+formatScore(rem)+' projected remaining</small></div>';}).join('');
         card.appendChild(el);
     }
+
 
     function appendPostgameRecap(card, teams) {
         var a = Number(teams[0].points || 0), b = Number(teams[1].points || 0);
@@ -1583,6 +1739,7 @@
             '</div>';
         card.appendChild(recap);
     }
+
 
     function historicalOwnerId(info) {
         if (!info) return null;
@@ -1600,6 +1757,7 @@
         return null;
     }
 
+
     function fetchRivalryHistory(primaryId, secondaryId) {
         var cacheKey = String(primaryId) + ':' + String(secondaryId);
         if (state.rivalryHistoryCache.has(cacheKey)) return Promise.resolve(state.rivalryHistoryCache.get(cacheKey));
@@ -1611,6 +1769,7 @@
             return data;
         });
     }
+
 
     function appendRivalryHistory(card, teams) {
         var aInfo = state.rosterMap.get(String(teams[0].roster_id));
@@ -1640,11 +1799,13 @@
         });
     }
 
+
     function playoffTeamCount() {
         var settings = state.league && state.league.settings || {};
         var count = Number(settings.playoff_teams);
         return Number.isFinite(count) && count > 0 ? Math.floor(count) : 6;
     }
+
 
     function projectedPlayoffStandings(teams, winnerRosterId) {
         var rows = [];
@@ -1666,6 +1827,7 @@
         return rows.sort(function (a, b) { return (b.wins + b.ties * .5) - (a.wins + a.ties * .5) || b.points - a.points || a.team.localeCompare(b.team); });
     }
 
+
     function appendPlayoffImpact(card, teams, week) {
         // Historical weekly records are not retained in the live feed. Keep the
         // projection honest by showing it only for the current or future slate.
@@ -1685,12 +1847,14 @@
         card.appendChild(section);
     }
 
+
     function benchPlayerIds(matchup) {
         var currentRoster = (state.rosterMap.get(String(matchup.roster_id)) || {}).roster || {};
         var roster = selectedWeekRoster(Object.assign({}, currentRoster, matchup));
         var starters = new Set(getTeamPlayerIds(matchup));
         return (Array.isArray(roster.players) ? roster.players : []).filter(function (id) { return id && !starters.has(String(id)); }).map(String);
     }
+
 
     function appendPostgameAwards(card, teams) {
         var starters = [], benches = [];
@@ -1716,6 +1880,7 @@
         card.appendChild(section);
     }
 
+
     function cardVibe(teams) {
         var p=matchupProbability(teams[0],teams[1]), max=Math.max(p.a,p.b), min=Math.min(p.a,p.b);
         if(teamIsFinished(teams[0]) && teamIsFinished(teams[1])) return ' matchup-card--final';
@@ -1727,6 +1892,7 @@
         return '';
     }
 
+
     function applyLiveTicker(ticker, update) {
         clearTimeout(state.liveTickerFallbackTimer);
         state.liveTickerFallbackTimer = null;
@@ -1737,17 +1903,20 @@
         else ticker.innerHTML = update.markup;
     }
 
+
     function liveTickerAnimationActive(track) {
         if (!track || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
         var style = window.getComputedStyle(track);
         return style.animationName !== 'none' && style.animationDuration !== '0s';
     }
 
+
     function commitPendingLiveTicker() {
         var ticker = $("live-event-ticker");
         if (!ticker || !state.liveTickerPending) return;
         applyLiveTicker(ticker, state.liveTickerPending);
     }
+
 
     function queueLiveTickerUpdate(ticker, update) {
         if (update.signature === state.liveTickerSignature) {
@@ -1756,6 +1925,7 @@
             state.liveTickerFallbackTimer = null;
             return;
         }
+
 
         var track = ticker.querySelector('.live-ticker__track');
         if (!update.hidden && liveTickerAnimationActive(track)) {
@@ -1766,8 +1936,10 @@
             return;
         }
 
+
         applyLiveTicker(ticker, update);
     }
+
 
     function renderLiveTicker() {
         var ticker = $("live-event-ticker"); if (!ticker) return;
@@ -1786,6 +1958,7 @@
         }
         queueLiveTickerUpdate(ticker, { hidden: false, markup: markup, signature: markup });
     }
+
 
     function matchupPlayingTimePct(a, b) {
         var ids = getTeamPlayerIds(a).concat(getTeamPlayerIds(b)).filter(Boolean);
@@ -1810,12 +1983,14 @@
         return values.reduce(function (a, b) { return a + b; }, 0) / values.length;
     }
 
+
     function matchupHasActiveGame(a, b) {
         return getTeamPlayerIds(a).concat(getTeamPlayerIds(b)).some(function (id) {
             var meta = playerMeta(id) || {};
             return gameStatus(scheduleGameForTeam(meta.team, state.selectedWeek)) === 'in_game';
         });
     }
+
 
     function matchupHasStarted(a, b) {
         return getTeamPlayerIds(a).concat(getTeamPlayerIds(b)).some(function (id) {
@@ -1825,6 +2000,7 @@
         });
     }
 
+
     function teamRecordPct(matchup) {
         var info = state.rosterMap.get(String(matchup.roster_id));
         if (!info) return null;
@@ -1832,11 +2008,13 @@
         return games > 0 ? (Number(info.wins || 0) + Number(info.ties || 0) * 0.5) / games : null;
     }
 
+
     function isWorseRecord(matchup, opponent) {
         var record = teamRecordPct(matchup);
         var opponentRecord = teamRecordPct(opponent);
         return record != null && opponentRecord != null && record < opponentRecord;
     }
+
 
     function matchupPlayerGames(a, b) {
         var seen = new Set();
@@ -1852,11 +2030,13 @@
         });
     }
 
+
     function isMondayGame(game) {
         var start = gameStartMs(game);
         if (!Number.isFinite(start)) return false;
         return new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date(start)) === 'Mon';
     }
+
 
     function matchupAlert(a, b) {
         if (teamIsFinished(a) && teamIsFinished(b)) return null;
@@ -1886,6 +2066,7 @@
         return alert;
     }
 
+
     function mondayNightSweat(a, b) {
         if (teamIsFinished(a) || teamIsFinished(b)) return null;
         var games = matchupPlayerGames(a, b);
@@ -1893,20 +2074,24 @@
         if (!mondayGames.length) return null;
         if (!mondayGames.some(function (game) { return gameStatus(game) !== 'complete'; })) return null;
 
+
         // Do not call a Monday sweat while this matchup still has Thursday or
         // Sunday games unresolved. It becomes relevant only after those games
         // are complete and the Monday player(s) can decide the outcome.
         var nonMondayGames = games.filter(function (game) { return !isMondayGame(game); });
         if (!nonMondayGames.length || !nonMondayGames.every(function (game) { return gameStatus(game) === 'complete'; })) return null;
 
+
         var firstMondayKickoff = Math.min.apply(null, mondayGames.map(gameStartMs));
         if (!Number.isFinite(firstMondayKickoff) || Date.now() < firstMondayKickoff - (20 * 60 * 60 * 1000)) return null;
+
 
         var pa = matchupProbability(a, b);
         var max = Math.max(pa.a, pa.b), min = Math.min(pa.a, pa.b);
         if (min >= 25 && max <= 75) return '🌙 MONDAY NIGHT SWEAT';
         return null;
     }
+
 
     function appendMatchupAlert(card, alert, finished) {
         if (finished) return;
@@ -1915,6 +2100,7 @@
         sendLiveNotification("FS5 matchup alert", alert.text, "matchup-alert-" + alert.type + "-" + card.getAttribute("data-matchup-key"));
         setTimeout(function () { if (el.parentNode) { el.classList.add('is-fading'); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 350); } }, 10000);
     }
+
 
     function notifyIfMatchupFinal(teams, isFinalMatchup, week) {
         if (week !== state.currentWeek) return;
@@ -1926,6 +2112,7 @@
         var result = a === b ? "ended in a tie" : teamLabel(a > b ? teams[0] : teams[1]) + " won";
         sendLiveNotification("FS5 final result", result + " · " + formatScore(a) + "–" + formatScore(b), "final-" + key);
     }
+
 
     function appendMatchupSuperlatives(card, teams) {
         var best = null;
@@ -1940,6 +2127,7 @@
         strip.innerHTML = '<span>👑 MATCHUP MVP</span><strong>' + esc(playerName(best.id)) + '</strong><b>' + formatScore(best.points) + ' pts</b>';
         card.appendChild(strip);
     }
+
 
     function renderScoreBox(matchup, week, showProjection, showLiveActivity) {
         var box = document.createElement("div");
@@ -1964,6 +2152,7 @@
             badge.textContent = reaction.type === "touchdown" ? "🏈🔥" : (reaction.type === "up" ? "▲" : "▼");
             box.appendChild(badge);
 
+
             if (reaction.type === "touchdown") {
                 box.classList.add("score-box--touchdown");
                 var burst = document.createElement("div");
@@ -1972,6 +2161,7 @@
                 burst.innerHTML = '<span class="td-animation__label">TOUCHDOWN!</span><span class="td-animation__ball td-animation__ball--1">🏈</span><span class="td-animation__ball td-animation__ball--2">🏈</span><span class="td-animation__ball td-animation__ball--3">🏈</span><span class="td-animation__spark td-animation__spark--1">✦</span><span class="td-animation__spark td-animation__spark--2">✦</span>';
                 box.appendChild(burst);
             }
+
 
             var timerKey = String(matchup.roster_id);
             clearTimeout(state.reactionTimers[timerKey]);
@@ -1987,6 +2177,7 @@
         }
         return box;
     }
+
 
     function matchupGameWindow(teams) {
         var starts = [], ends = [];
@@ -2006,6 +2197,7 @@
         return { start: Math.min.apply(null, starts), end: Math.max.apply(null, ends) };
     }
 
+
     function renderLiveGuide() {
         var box=$('live-guide');
         if(!box || box.dataset.ready==='1') return;
@@ -2020,6 +2212,7 @@
             '<div><strong>👑 🔥 💀 ❄️ Player badges</strong><p>👑 matchup MVP · 🔥 above projection/hot · 💀 major projection miss · ❄️ final game with 0 points · 🏈🔥 touchdown activity.</p></div>'+
             '</div></details>';
     }
+
 
     function renderIceWatch() {
         var box=$("ice-watch"); if(!box) return;
@@ -2039,6 +2232,7 @@
         box.innerHTML=(watch.length?'<section class="ice-panel ice-panel--watch"><div><b>🧊 ICE WATCH</b><span>Zero points entering the 4th quarter</span></div><div class="ice-players">'+chips(watch)+'</div></section>':'')+(frozen.length?'<section class="ice-panel ice-panel--baby">'+fallingSnow+'<div><b>❄️ ICE ICE BABY</b><span>Final · starting lineup goose eggs</span></div><div class="ice-players">'+chips(frozen)+'</div></section>':'');
     }
 
+
     function notifyIceWatchPlayers(watch, frozen) {
         // Ice Watch is deliberately based on getTeamPlayerIds above, which
         // returns starters only. Do not notify for a bench player with a zero.
@@ -2048,6 +2242,7 @@
         watch.forEach(function (player) { nextStates[weekKey + player.id] = 'watch'; });
         frozen.forEach(function (player) { nextStates[weekKey + player.id] = 'frozen'; });
 
+
         // Seed the first fully loaded view. This prevents an old snapshot or
         // page hydration from generating a burst of retrospective alerts.
         if (!state.iceNotificationsPrimed) {
@@ -2055,6 +2250,7 @@
             state.iceNotificationsPrimed = true;
             return;
         }
+
 
         watch.forEach(function (player) {
             var key = weekKey + player.id;
@@ -2070,6 +2266,7 @@
         });
         state.iceNotificationStates = nextStates;
     }
+
 
     async function loadGotwMarkets() {
         state.gotwMarkets = [];
@@ -2110,6 +2307,7 @@
         }
     }
 
+
     function gotwSideMatchesMatchup(side, matchup) {
         if (!side || !matchup) return false;
         var info = state.rosterMap.get(String(matchup.roster_id));
@@ -2119,6 +2317,7 @@
             sleeperUserId != null &&
             SLEEPER_TO_HISTORICAL_OWNER_IDS[String(sleeperUserId)] === ownerId;
     }
+
 
     function isGotwMatchup(teams, week) {
         if (!Array.isArray(teams) || teams.length < 2) return null;
@@ -2131,6 +2330,7 @@
             });
         }) || null;
     }
+
 
     function gotwSpreadForTeam(market, matchup) {
         if (!market || !matchup) return '';
@@ -2146,9 +2346,11 @@
         return String(side.spread);
     }
 
+
     function gotwFeatureStateLabel(matchupState) {
         return matchupState === "LIVE" ? "LIVE FEATURE" : (matchupState === "FINAL" ? "FINAL FEATURE" : "SPOTLIGHT");
     }
+
 
     function addGotwPresentation(card, market, matchupState) {
         if (!market) return;
@@ -2165,6 +2367,7 @@
         card.querySelector(".matchup-card__head").appendChild(badgeEl);
     }
 
+
     function orderedMatchupEntries(groups, week) {
         return Array.from(groups.entries()).sort(function (first, second) {
             var firstMarket = isGotwMatchup(first[1].slice(0, 2), week);
@@ -2174,6 +2377,7 @@
             var firstPriority = firstMarket ? (Number.isFinite(firstNumber) ? firstNumber : 0) : Infinity;
             var secondPriority = secondMarket ? (Number.isFinite(secondNumber) ? secondNumber : 0) : Infinity;
 
+
             // The SportsBook's explicitly designated one or two Game of the
             // Week markets lead the grid. Every other matchup remains in its
             // established Sleeper matchup-ID order.
@@ -2182,6 +2386,71 @@
         });
     }
 
+
+    function setProBowlVisibility(visible, manual) {
+        state.proBowlVisible = Boolean(visible);
+        if (manual) state.proBowlManuallyToggled = true;
+        if (proBowlCard) proBowlCard.hidden = !state.proBowlVisible;
+        if (proBowlToggle) {
+            proBowlToggle.setAttribute("aria-pressed", state.proBowlVisible ? "true" : "false");
+            proBowlToggle.textContent = state.proBowlVisible ? "Hide Pro Bowl" : "Show Pro Bowl";
+        }
+    }
+
+
+    function syncDefaultProBowlVisibility() {
+        if (!state.proBowlManuallyToggled) setProBowlVisibility(Number(state.currentWeek) === 17, false);
+    }
+
+
+    function renderProBowlCard() {
+        if (!proBowlTeams) return;
+        proBowlTeams.replaceChildren();
+        var anyRosterPlayers = PRO_BOWL_TEAMS.some(function (team) { return team.rosterIds.length > 0; });
+        PRO_BOWL_TEAMS.forEach(function (team) {
+            var ids = team.rosterIds;
+            var starterIds = team.starterIds;
+            var starterSet = new Set(starterIds.map(String));
+            var benchIds = ids.filter(function (id) { return !starterSet.has(String(id)); });
+            var total = starterIds.reduce(function (sum, id) { return sum + getPlayerPoints(id); }, 0);
+            var panel = document.createElement("section");
+            panel.className = "pro-bowl-team";
+            panel.style.setProperty("--pro-bowl-accent", team.accent);
+            var header = document.createElement("div");
+            header.className = "pro-bowl-team__head";
+            header.innerHTML = '<img src="' + esc(team.logo) + '" alt=""><div><h3>' + esc(team.name) + '</h3><span>' + ids.length + ' roster players · ' + starterIds.length + ' starters</span></div><strong>' + formatScore(total) + '</strong>';
+            panel.appendChild(header);
+            var lineup = document.createElement("div");
+            lineup.className = "pro-bowl-team__lineup";
+            if (starterIds.length) {
+                var startersHeading = document.createElement("h4");
+                startersHeading.className = "pro-bowl-lineup-label";
+                startersHeading.textContent = "Starting Lineup";
+                lineup.appendChild(startersHeading);
+                starterIds.forEach(function (id) { lineup.appendChild(renderPlayer(id, true, true)); });
+            }
+            if (benchIds.length) {
+                var benchHeading = document.createElement("h4");
+                benchHeading.className = "pro-bowl-lineup-label";
+                benchHeading.textContent = "Bench";
+                lineup.appendChild(benchHeading);
+                benchIds.forEach(function (id) { lineup.appendChild(renderPlayer(id, false, false)); });
+            }
+            if (!ids.length) {
+                var note = document.createElement("p");
+                note.className = "muted";
+                note.textContent = "Roster selections will be added ahead of Week 17.";
+                lineup.appendChild(note);
+            }
+            panel.appendChild(lineup);
+            proBowlTeams.appendChild(panel);
+        });
+        if (proBowlRosterNote) proBowlRosterNote.hidden = anyRosterPlayers;
+        var label = $("pro-bowl-week-label");
+        if (label) label.textContent = "Week " + state.selectedWeek;
+    }
+
+
     function renderMatchups(matchups, week) {
         grid.replaceChildren();
         renderLiveGuide();
@@ -2189,6 +2458,8 @@
         heading.textContent = weekLabel(week);
         badge.textContent = "Week " + week;
         state.matchups = Array.isArray(matchups) ? matchups : [];
+        syncDefaultProBowlVisibility();
+        renderProBowlCard();
         renderIceWatch();
         analyzeLiveEvents(state.matchups, week);
         renderLiveTicker();
@@ -2204,7 +2475,7 @@
             groups.get(key).push(item);
         });
         if (!groups.size) {
-            grid.hidden = true; empty.hidden = false; empty.textContent = "No matchup data is available for this week."; return;
+            grid.hidden = true; empty.hidden = state.proBowlVisible; empty.textContent = "No matchup data is available for this week."; return;
         }
         grid.hidden = false; empty.hidden = true;
         orderedMatchupEntries(groups, week).forEach(function (entry) {
@@ -2291,6 +2562,7 @@
         renderWeeklyRecap();
     }
 
+
     function renderWeeklyRecap() {
         var box = $('weekly-recap'); if (!box) return;
         if (state.statsWeek !== state.selectedWeek) { box.hidden = true; box.innerHTML = ''; return; }
@@ -2319,7 +2591,9 @@
         });
     }
 
+
     var FORCE_SUPERLATIVE_DESIGN_PREVIEW = false;
+
 
     function renderLeagueSuperlatives() {
         var box = $("league-superlatives"); if (!box) return;
@@ -2396,13 +2670,16 @@
             box.insertAdjacentHTML('beforeend','<div class="superlative-card"><span>🔥 HOTTEST PLAYER</span><strong>DESIGN PREVIEW PLAYER</strong><b>+12.34</b></div>');
         }
 
+
     }
+
 
     function modalShell() {
         var modal = $("matchup-modal");
         if (!modal) return null;
         return modal;
     }
+
 
     function openMatchupModal(teams, matchupId, week) {
         var modal = modalShell(); if (!modal) return;
@@ -2467,6 +2744,7 @@
         $("matchup-modal-close").focus({preventScroll:true});
     }
 
+
     function loadPlayerNews(id) {
         var p = playerMeta(id) || {};
         var name = playerName(id);
@@ -2512,14 +2790,17 @@
         return section;
     }
 
+
     function seasonStatNumber(stats, key) {
         var value = stats && Number(stats[key]);
         return Number.isFinite(value) ? value : 0;
     }
 
+
     function formatSeasonStat(value) {
         return Number.isFinite(Number(value)) ? String(Number(value)) : '—';
     }
+
 
     function renderPlayerSeasonStats(section, data) {
         var body = section.querySelector('.player-season__body');
@@ -2528,6 +2809,7 @@
         var totals = {};
         keys.forEach(function (key) { totals[key] = 0; });
         var playedWeeks = 0;
+
 
         var rows = weeks.map(function (entry) {
             var stats = entry && entry.stats;
@@ -2540,14 +2822,17 @@
                 '<td>' + (stats ? formatSeasonStat(seasonStatNumber(stats, 'rec')) : '—') + '</td><td>' + (stats ? formatSeasonStat(seasonStatNumber(stats, 'rec_yd')) : '—') + '</td><td>' + (stats ? formatSeasonStat(seasonStatNumber(stats, 'rec_td')) : '—') + '</td></tr>';
         }).join('');
 
+
         if (!playedWeeks) {
             body.innerHTML = '<p class="muted">No completed-season stats are available yet.</p>';
             return;
         }
 
+
         body.innerHTML = '<div class="player-season__totals"><span><b>' + formatScore(totals.pts_ppr) + '</b> PPR points</span><span><b>' + playedWeeks + '</b> week' + (playedWeeks === 1 ? '' : 's') + ' played</span></div>' +
             '<div class="player-season__table-wrap"><table class="player-season__table"><thead><tr><th>Week</th><th>PPR</th><th>Pass Yds</th><th>Pass TD</th><th>Rush Yds</th><th>Rush TD</th><th>Rec</th><th>Rec Yds</th><th>Rec TD</th></tr></thead><tbody>' + rows + '</tbody><tfoot><tr><th>Total</th><td>' + formatScore(totals.pts_ppr) + '</td><td>' + formatSeasonStat(totals.pass_yd) + '</td><td>' + formatSeasonStat(totals.pass_td) + '</td><td>' + formatSeasonStat(totals.rush_yd) + '</td><td>' + formatSeasonStat(totals.rush_td) + '</td><td>' + formatSeasonStat(totals.rec) + '</td><td>' + formatSeasonStat(totals.rec_yd) + '</td><td>' + formatSeasonStat(totals.rec_td) + '</td></tr></tfoot></table></div>';
     }
+
 
     function loadPlayerSeasonStats(id) {
         var section = document.createElement('section');
@@ -2577,6 +2862,7 @@
         return section;
     }
 
+
     function openPlayerModal(id) {
         var modal = $("player-modal"); if (!modal) return;
         state.openPlayerId = String(id);
@@ -2596,18 +2882,25 @@
         modal.hidden = false; document.body.classList.add("modal-open"); $("player-modal-close").focus();
     }
 
+
     function closeModals() { document.querySelectorAll(".fs5-modal").forEach(function (m) { m.hidden = true; }); document.body.classList.remove("modal-open"); state.openPlayerId = null; }
+
 
     function esc(value) { return String(value == null ? "" : value).replace(/[&<>'"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[c]; }); }
 
+
     function loadPlayerCache(requestId) {
         var ids = new Set();
+        PRO_BOWL_TEAMS.forEach(function (team) {
+            team.rosterIds.concat(team.starterIds).forEach(function (id) { if (id != null) ids.add(String(id)); });
+        });
         state.matchups.forEach(function (m) {
             (Array.isArray(m && m.players) ? m.players : []).forEach(function (id) { if (id != null) ids.add(String(id)); });
             (Array.isArray(m && m.starters) ? m.starters : []).forEach(function (id) { if (id != null) ids.add(String(id)); });
         });
         var list = Array.from(ids);
         if (!list.length) { state.players = {}; return Promise.resolve(true); }
+
 
         // Cache only the players needed for this week's matchups. This avoids
         // downloading Sleeper's very large full NFL player catalog to the browser.
@@ -2620,6 +2913,7 @@
                 return Promise.resolve(true);
             }
         } catch (e) {}
+
 
         var freshStatuses = state.selectedWeek === state.currentWeek;
         return fetchWithTimeout("/.netlify/functions/live-scores?source=players&fresh=" + (freshStatuses ? "1" : "0") + "&ids=" + encodeURIComponent(list.join(",")), {
@@ -2641,6 +2935,7 @@
         });
     }
 
+
     function loadReactionSnapshot() {
         try {
             var saved = JSON.parse(localStorage.getItem("fs5_live_reaction_snapshot") || "null");
@@ -2648,6 +2943,7 @@
             return saved;
         } catch (e) { return null; }
     }
+
 
     function saveReactionSnapshot() {
         var tdKeys = ["rec_td", "rush_td", "pass_td", "def_td", "fum_td", "st_td", "kr_td", "pr_td"];
@@ -2661,6 +2957,7 @@
         try { localStorage.setItem("fs5_live_reaction_snapshot", JSON.stringify({ saved: Date.now(), td: td, scores: scores })); } catch (e) {}
     }
 
+
     function restoreSupplemental(week) {
         var cached = state.supplementalCache.get(String(week));
         state.players = cached && cached.players || {};
@@ -2668,6 +2965,7 @@
         state.projections = cached && cached.projections || {};
         state.statsWeek = cached ? week : null;
     }
+
 
     function loadSupplemental(week, requestId) {
         var season = CONFIG.season;
@@ -2713,6 +3011,7 @@
         });
     }
 
+
     function refreshOpenPlayerModal() {
         if (!state.openPlayerId) return;
         var modal = $("player-modal");
@@ -2738,6 +3037,7 @@
             if (availabilityMarkup) chips.insertAdjacentHTML('beforeend', availabilityMarkup);
         }
     }
+
 
     async function loadWeek(week) {
         week = Math.floor(Number(week));
@@ -2785,6 +3085,7 @@
         }
     }
 
+
     function setLiveTheme(theme) {
         var dark = theme === 'dark';
         document.body.classList.toggle('fs5-live-dark', dark);
@@ -2796,6 +3097,7 @@
         });
     }
 
+
     function initializeLiveTheme() {
         var saved = 'light';
         try { saved = localStorage.getItem('fs5_live_theme') || 'light'; } catch (e) {}
@@ -2805,15 +3107,18 @@
         });
     }
 
+
     function liveNflGameInProgress() {
         return state.nflGames.some(function (game) { return gameStatus(game) === "in_game"; });
     }
+
 
     function shouldAutoRefresh() {
         if (state.isLoading || document.visibilityState !== "visible" || state.selectedWeek !== state.currentWeek) return false;
         var interval = liveNflGameInProgress() ? REFRESH_MS : IDLE_REFRESH_MS;
         return Date.now() - state.lastAutoRefreshAt >= interval;
     }
+
 
     async function refreshCurrentWeekState() {
         if (state.isStateRefreshing || state.isLoading || document.visibilityState !== "visible") return;
@@ -2827,6 +3132,7 @@
             if (detectedWeek !== state.currentWeek) {
                 var followedCurrentWeek = state.selectedWeek === state.currentWeek;
                 state.currentWeek = detectedWeek;
+                syncDefaultProBowlVisibility();
                 populateWeeks();
                 if (followedCurrentWeek) await loadWeek(detectedWeek);
                 else weekSelect.value = String(state.selectedWeek);
@@ -2837,6 +3143,7 @@
             state.isStateRefreshing = false;
         }
     }
+
 
     async function initialize() {
         setStatus("Connecting to Sleeper...");
@@ -2850,6 +3157,7 @@
             if (!Number.isFinite(detectedWeek) || detectedWeek < CONFIG.firstWeek || detectedWeek > CONFIG.lastWeek) detectedWeek = CONFIG.firstWeek;
             state.currentWeek = Math.floor(detectedWeek);
             state.selectedWeek = state.currentWeek;
+            syncDefaultProBowlVisibility();
             state.rosters = Array.isArray(results[1]) ? results[1] : [];
             state.users = Array.isArray(results[2]) ? results[2] : [];
             state.schedule = Array.isArray(results[3]) ? results[3] : [];
@@ -2863,8 +3171,13 @@
         }
     }
 
+
     weekSelect.addEventListener("change", function () { loadWeek(Number(this.value)); });
     refreshButton.addEventListener("click", function () { loadWeek(state.selectedWeek); });
+    if (proBowlToggle) proBowlToggle.addEventListener("click", function () {
+        setProBowlVisibility(!state.proBowlVisible, true);
+        if (empty) empty.hidden = state.proBowlVisible || grid.childElementCount > 0;
+    });
     document.addEventListener("click", function (e) {
         if (e.target.matches("[data-close-modal]")) closeModals();
     });
@@ -2876,4 +3189,27 @@
     initializeLiveTheme();
     initializeLiveNotifications();
     initialize();
+})();
+
+
+
+
+// Add a simple lineup drill-down to the Pro Bowl showcase.
+(function () {
+    var card = document.getElementById("pro-bowl-card");
+    var teams = document.getElementById("pro-bowl-teams");
+    if (!card || !teams) return;
+
+
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "pro-bowl-details-toggle";
+    button.setAttribute("aria-expanded", "false");
+    button.textContent = "View team lineups and player scores";
+    button.addEventListener("click", function () {
+        var expanded = card.classList.toggle("is-expanded");
+        button.setAttribute("aria-expanded", expanded ? "true" : "false");
+        button.textContent = expanded ? "Hide team lineups" : "View team lineups and player scores";
+    });
+    card.insertBefore(button, teams);
 })();
