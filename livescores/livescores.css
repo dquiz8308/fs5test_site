@@ -642,3 +642,33 @@ body:not(.fs5-live-dark) .matchup-card:not(.matchup-card--gotw){background:linea
 
 /* FS5 Pro Bowl base controls and division layout */
 .pro-bowl-controls{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 14px;padding:11px 13px;border:1px solid #dce5ee;border-radius:12px;background:#f7fafc}.pro-bowl-controls>div{display:grid;gap:2px}.pro-bowl-controls strong{color:#0c2f4d;font-size:.95rem}.pro-bowl-controls span{color:#657786;font-size:.73rem}.pro-bowl-toggle{flex:none;border:0;border-radius:999px;padding:9px 15px;background:#00376b;color:#fff;font:inherit;font-size:.75rem;font-weight:900;cursor:pointer}.pro-bowl-toggle:hover{background:#0c2f4d}.pro-bowl-toggle:focus-visible{outline:3px solid #ef6c18;outline-offset:3px}.pro-bowl-teams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:12px}.pro-bowl-team__head{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:9px;padding:10px;background:#f5f8fa;border-bottom:1px solid #e3eaf0}.pro-bowl-team__head img{width:42px;height:42px;object-fit:contain}.pro-bowl-team__lineup{padding:0 9px}.fs5-live-dark .pro-bowl-controls{background:#122331;border-color:#294052}.fs5-live-dark .pro-bowl-controls strong{color:#dbe8ee}.fs5-live-dark .pro-bowl-controls span{color:#9fb2bf}
+
+/* Pro Bowl readability and expandable pending lineups */
+.pro-bowl-card{color:#edf6fc}
+.pro-bowl-card__intro h2{color:#fff2c7!important}
+.pro-bowl-card__intro p{color:#e0ebf2!important}
+.pro-bowl-team{background:#f4f7f9!important;border:1px solid #8294a1!important;border-radius:10px;overflow:hidden;box-shadow:0 5px 14px rgba(0,0,0,.18)}
+.pro-bowl-team__head{background:#e8eef2!important;border-bottom:1px solid #aab8c2!important;display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px}
+.pro-bowl-team__head h3{color:#102f45!important}
+.pro-bowl-team__head span{color:#395366!important}
+.pro-bowl-team__head>strong{color:#103d64!important;text-shadow:none!important}
+.pro-bowl-team-toggle{grid-column:1/-1;justify-self:start;border:1px solid #315f7c;border-radius:7px;background:#fff;color:#123d5a;padding:7px 11px;font:inherit;font-size:.68rem;font-weight:900;cursor:pointer}
+.pro-bowl-team-toggle:focus-visible{outline:3px solid #ef6c18;outline-offset:2px}
+#pro-bowl-card:not(.is-expanded) .pro-bowl-team__lineup:not([hidden]){display:block!important}
+#pro-bowl-card .pro-bowl-team__lineup[hidden]{display:none!important}
+.pro-bowl-team__lineup{padding:10px;background:#0c2030!important}
+.pro-bowl-pending-slot{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:8px;align-items:center;margin:5px 0;padding:9px;border:1px solid #385366;border-radius:7px;background:#132b3c;color:#f0f5f8;font-size:.72rem}
+.pro-bowl-pending-slot>b{color:#b8d3e3;font-size:.67rem;letter-spacing:.05em}
+.pro-bowl-pending-slot>strong{color:#f4cf69;font-size:.6rem;letter-spacing:.07em}
+.pro-bowl-lineup-label{color:#d8e7ef!important}
+.pro-bowl-countdown{display:inline-grid;gap:3px;margin-top:9px;padding:7px 11px;border:1px solid rgba(231,193,112,.65);border-radius:8px;background:rgba(4,20,33,.78)}
+.pro-bowl-countdown span{color:#bfd0db;font-size:.58rem;font-weight:900;letter-spacing:.1em}
+.pro-bowl-countdown strong{color:#ffe4a0;font-size:.88rem;font-variant-numeric:tabular-nums}
+.fs5-live-dark .pro-bowl-team{background:#112536!important;border-color:#476176!important}
+.fs5-live-dark .pro-bowl-team__head{background:#1a3040!important;border-bottom-color:#476176!important}
+.fs5-live-dark .pro-bowl-team__head h3{color:#f2f7fa!important}
+.fs5-live-dark .pro-bowl-team__head span{color:#c3d2dc!important}
+.fs5-live-dark .pro-bowl-team__head>strong{color:#ffe5a0!important}
+.fs5-live-dark .pro-bowl-pending-slot{background:#102432;border-color:#385466;color:#eff5f7}
+.fs5-live-dark .pro-bowl-team-toggle{background:#1d4057;color:#f2f7fa;border-color:#64839a}
+@media(max-width:520px){.pro-bowl-pending-slot{grid-template-columns:56px minmax(0,1fr);gap:5px;font-size:.66rem}.pro-bowl-pending-slot>strong{grid-column:2}.pro-bowl-team-toggle{font-size:.65rem}}
