@@ -703,3 +703,15 @@ body:not(.fs5-live-dark) .matchup-card:not(.matchup-card--gotw){background:linea
 #pro-bowl-card .pro-bowl-countdown strong{color:#ffe4a0!important}
 #pro-bowl-card .pro-bowl-roster-note{color:#e0ebf2!important}
 @media(prefers-reduced-motion:reduce){#pro-bowl-card:after{animation:none;opacity:.4}}
+/* FS5 Pro Bowl refinements */
+#pro-bowl-card .pro-bowl-card__intro{position:relative;min-height:132px;padding-right:260px!important;overflow:hidden;}
+#pro-bowl-card .pro-bowl-card__intro>p{display:none!important;}
+#pro-bowl-card .pro-bowl-countdown{position:absolute;top:50%;right:30px;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:0;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:right;}
+#pro-bowl-card .pro-bowl-countdown strong{font-size:clamp(1.25rem,2.5vw,2rem)!important;line-height:1.05;letter-spacing:.03em;text-shadow:0 2px 16px rgba(255,205,90,.3);}
+#pro-bowl-card .pro-bowl-countdown span{font-size:.65rem;font-weight:950;letter-spacing:.14em;color:#d9e8f1!important;}
+#pro-bowl-card .pro-bowl-card__intro:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.8;background-image:radial-gradient(circle at 72% 30%,#fff 0 1px,transparent 2px),radial-gradient(circle at 72% 30%,transparent 0 13px,rgba(255,211,105,.9) 14px 15px,transparent 16px),conic-gradient(from 0deg at 72% 30%,transparent 0deg 5deg,#ffcf67 5deg 6deg,transparent 6deg 15deg,#fff2c6 15deg 16deg,transparent 16deg 30deg,#ff8b64 30deg 31deg,transparent 31deg 45deg,#9bd8ff 45deg 46deg,transparent 46deg 60deg);transform:scale(.18);transform-origin:72% 30%;animation:pro-bowl-firework-burst 3.8s ease-out infinite;}
+#pro-bowl-card .pro-bowl-card__intro:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.72;background-image:radial-gradient(circle at 91% 72%,#fff 0 1px,transparent 2px),radial-gradient(circle at 91% 72%,transparent 0 10px,rgba(255,110,95,.95) 11px 12px,transparent 13px),conic-gradient(from 8deg at 91% 72%,transparent 0deg 8deg,#ff766b 8deg 9deg,transparent 9deg 22deg,#ffe08b 22deg 23deg,transparent 23deg 40deg,#fff 40deg 41deg,transparent 41deg 58deg,#ffad65 58deg 59deg,transparent 59deg 80deg,#9bd8ff 80deg 81deg,transparent 81deg);transform:scale(.15);transform-origin:91% 72%;animation:pro-bowl-firework-burst 4.4s 1.3s ease-out infinite;}
+#pro-bowl-card .pro-bowl-card__intro>*{position:relative;z-index:1;}
+@keyframes pro-bowl-firework-burst{0%{opacity:0;transform:scale(.12)}10%{opacity:.95}58%{opacity:.75;transform:scale(1)}100%{opacity:0;transform:scale(1.08)}}
+@media(max-width:650px){#pro-bowl-card .pro-bowl-card__intro{min-height:146px;padding-right:0!important;padding-bottom:48px!important;}#pro-bowl-card .pro-bowl-countdown{top:auto;right:12px;bottom:10px;transform:none;}#pro-bowl-card .pro-bowl-countdown strong{font-size:1.25rem!important;}}
+@media(prefers-reduced-motion:reduce){#pro-bowl-card .pro-bowl-card__intro:before,#pro-bowl-card .pro-bowl-card__intro:after{animation:none;opacity:.22;transform:scale(1);}}
