@@ -3235,3 +3235,7 @@
         new MutationObserver(removeProBowlBenchSlots).observe(document.body,{childList:true,subtree:true});
     }
 })();
+
+
+/* Pro Bowl race odds and countdown completion. */
+(function(){var card=document.getElementById("pro-bowl-card");if(!card)return;function odds(){var labels=card.querySelector(".pro-bowl-score-race__labels"),bar=card.querySelector(".pro-bowl-score-race__bar");if(!labels||!bar)return;var rows=Array.from(labels.children),scores=Array.from(bar.children).map(function(seg){var m=(seg.title||"").match(/: ([0-9.]+)/);return m?Number(m[1]):0}),max=Math.max.apply(Math,scores),weights=scores.map(function(s){return Math.exp((s-max)/10)}),total=weights.reduce(function(a,b){return a+b},0)||1;rows.forEach(function(row,i){var score=row.querySelector("span");if(score){var pct=weights[i]/total*100;score.textContent=pct.toFixed(1)+"% chance";score.setAttribute("aria-label",pct.toFixed(1)+" percent chance of victory")}})}odds();new MutationObserver(odds).observe(card,{childList:true,subtree:true,characterData:true});var box=document.getElementById("pro-bowl-countdown");if(!box)return;var label=box.querySelector("span"),counter=box.querySelector("strong"),target=Date.parse("2026-12-31T00:00:00-05:00");function tick(){if(Date.now()>=target){label.textContent="Championship Week";counter.hidden=true;counter.textContent="";box.classList.add("is-championship-week")}}tick();setInterval(tick,1000)})();
