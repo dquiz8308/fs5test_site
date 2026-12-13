@@ -3220,3 +3220,18 @@
 
 // Remove the redundant card-wide lineup control and render a three-division score race.
 (function(){var c=document.getElementById("pro-bowl-card"),t=document.getElementById("pro-bowl-teams");if(!c||!t)return;function update(){c.querySelectorAll(".pro-bowl-details-toggle").forEach(function(b){b.remove()});var box=document.getElementById("pro-bowl-score-race");if(!box){box=document.createElement("section");box.id="pro-bowl-score-race";box.className="pro-bowl-score-race";box.appendChild(Object.assign(document.createElement("div"),{className:"pro-bowl-score-race__title",textContent:"DIVISION SCORE RACE"}));box.appendChild(Object.assign(document.createElement("div"),{className:"pro-bowl-score-race__bar"}));box.appendChild(Object.assign(document.createElement("div"),{className:"pro-bowl-score-race__labels"}));;t.insertAdjacentElement("afterend",box)}var cards=Array.from(t.querySelectorAll(".pro-bowl-team")),scores=cards.map(function(p){var n=parseFloat((p.querySelector(".pro-bowl-team__head>strong")||{}).textContent)||0;return{name:(p.querySelector("h3")||{}).textContent||"Division",score:n,accent:p.style.getPropertyValue("--pro-bowl-accent")||"#5797bd"}}),sum=scores.reduce(function(a,x){return a+x.score},0),bar=box.querySelector(".pro-bowl-score-race__bar"),labels=box.querySelector(".pro-bowl-score-race__labels");bar.replaceChildren();labels.replaceChildren();scores.forEach(function(x){var seg=document.createElement("span");seg.style.width=(sum>0?x.score/sum*100:100/Math.max(scores.length,1))+"%";seg.style.background=x.accent;seg.title=x.name+": "+x.score.toFixed(2);bar.appendChild(seg);var lab=document.createElement("div"),name=document.createElement("b"),score=document.createElement("span");name.textContent=x.name;score.textContent=x.score.toFixed(2)+" pts";lab.appendChild(name);lab.appendChild(score);labels.appendChild(lab)})}update();new MutationObserver(update).observe(t,{childList:true,subtree:true,characterData:true})})();
+/* The one-week Pro Bowl format has starters only; remove unused bench placeholders. */
+(function(){
+    function removeProBowlBenchSlots(){
+        var card=document.getElementById('pro-bowl-card');
+        if(!card)return;
+        card.querySelectorAll('.pro-bowl-pending-slot').forEach(function(slot){
+            var label=slot.querySelector('b');
+            if(label && /^BENCH\s*\d+/i.test(label.textContent.trim()))slot.remove();
+        });
+    }
+    removeProBowlBenchSlots();
+    if(document.body && window.MutationObserver){
+        new MutationObserver(removeProBowlBenchSlots).observe(document.body,{childList:true,subtree:true});
+    }
+})();
