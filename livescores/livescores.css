@@ -672,3 +672,25 @@ body:not(.fs5-live-dark) .matchup-card:not(.matchup-card--gotw){background:linea
 .fs5-live-dark .pro-bowl-pending-slot{background:#102432;border-color:#385466;color:#eff5f7}
 .fs5-live-dark .pro-bowl-team-toggle{background:#1d4057;color:#f2f7fa;border-color:#64839a}
 @media(max-width:520px){.pro-bowl-pending-slot{grid-template-columns:56px minmax(0,1fr);gap:5px;font-size:.66rem}.pro-bowl-pending-slot>strong{grid-column:2}.pro-bowl-team-toggle{font-size:.65rem}}
+
+/* Pro Bowl stacked division rows, prediction bar, mobile spacing, and fireworks */
+#pro-bowl-card{position:relative;overflow:hidden}
+#pro-bowl-card:after{content:"";position:absolute;inset:8px;z-index:0;pointer-events:none;opacity:.5;background:radial-gradient(circle at 18% 23%,#ffd978 0 2px,transparent 3px),radial-gradient(circle at 22% 18%,#ff8b4d 0 2px,transparent 3px),radial-gradient(circle at 25% 25%,#bdeaff 0 1.5px,transparent 3px),radial-gradient(circle at 82% 24%,#ffd978 0 2px,transparent 3px),radial-gradient(circle at 78% 19%,#ff8b4d 0 2px,transparent 3px),radial-gradient(circle at 75% 27%,#bdeaff 0 1.5px,transparent 3px),radial-gradient(circle at 55% 17%,#fff 0 1.5px,transparent 3px);animation:pro-bowl-fireworks 2.8s ease-in-out infinite}
+#pro-bowl-card>*{position:relative;z-index:1}
+@keyframes pro-bowl-fireworks{0%,100%{opacity:.24;transform:scale(.99)}50%{opacity:.72;transform:scale(1.015)}}
+#pro-bowl-card .pro-bowl-teams{display:flex!important;flex-direction:column!important;gap:10px!important;padding:12px 14px!important;box-sizing:border-box}
+#pro-bowl-card .pro-bowl-team{width:100%;min-width:0;box-sizing:border-box;border-radius:10px}
+#pro-bowl-card .pro-bowl-team__head{display:grid;grid-template-columns:42px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:10px 12px;min-width:0}
+#pro-bowl-card .pro-bowl-team__head>div{min-width:0}
+#pro-bowl-card .pro-bowl-team__head h3,#pro-bowl-card .pro-bowl-team__head span{overflow-wrap:anywhere;line-height:1.35}
+#pro-bowl-card .pro-bowl-team-toggle{grid-column:4;grid-row:1;justify-self:end;white-space:nowrap}
+#pro-bowl-card .pro-bowl-roster-note{display:block;width:auto;max-width:100%;box-sizing:border-box;margin:0 12px 14px;padding:8px 10px;border-radius:7px;border:1px solid rgba(182,210,229,.24);background:rgba(4,20,33,.32);line-height:1.45;overflow-wrap:anywhere}
+#pro-bowl-score-race{margin:0 14px 12px;padding:11px 12px;border:1px solid rgba(126,164,190,.45);border-radius:10px;background:rgba(5,24,38,.72);box-sizing:border-box}
+.pro-bowl-score-race__title{margin-bottom:8px;color:#d4e3ed;font-size:.61rem;font-weight:950;letter-spacing:.1em}
+.pro-bowl-score-race__bar{display:flex;height:10px;overflow:hidden;border-radius:999px;background:#203b4e;box-shadow:inset 0 1px 3px #0006}
+.pro-bowl-score-race__bar>span{display:block;min-width:2px;border-right:1px solid rgba(255,255,255,.55);transition:width .65s ease}
+.pro-bowl-score-race__labels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.pro-bowl-score-race__labels>div{display:flex;justify-content:space-between;gap:6px;min-width:0}
+.pro-bowl-score-race__labels b{min-width:0;color:#edf5fa;font-size:.68rem;overflow-wrap:anywhere}
+.pro-bowl-score-race__labels span{flex:none;color:#ffdfa0;font-size:.67rem;font-variant-numeric:tabular-nums}
+@media(max-width:650px){#pro-bowl-card .pro-bowl-card__intro{padding-left:84px;padding-right:12px}#pro-bowl-card .pro-bowl-card__intro h2{font-size:1.12rem;line-height:1.2;overflow-wrap:anywhere}#pro-bowl-card .pro-bowl-card__intro p{margin:5px 0 0;font-size:.63rem;line-height:1.4;letter-spacing:.055em;overflow-wrap:anywhere}#pro-bowl-card .pro-bowl-team__head{grid-template-columns:36px minmax(0,1fr) auto;gap:8px;padding:9px}#pro-bowl-card .pro-bowl-team__head img{width:36px;height:36px}#pro-bowl-card .pro-bowl-team__head h3{font-size:.83rem;line-height:1.2}#pro-bowl-card .pro-bowl-team__head span{font-size:.62rem;line-height:1.35}#pro-bowl-card .pro-bowl-team-toggle{grid-column:2/4;grid-row:2;justify-self:start;margin-top:2px;padding:6px 9px;white-space:normal}.pro-bowl-score-race__labels{grid-template-columns:1fr;gap:5px}#pro-bowl-card .pro-bowl-roster-note{margin-left:9px;margin-right:9px;padding:8px;font-size:.68rem}#pro-bowl-score-race{margin-left:9px;margin-right:9px}}
