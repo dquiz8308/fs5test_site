@@ -800,3 +800,16 @@ body:not(.fs5-live-dark) .matchup-card:not(.matchup-card--gotw){background:linea
 #pro-bowl-card .pro-bowl-countdown strong{font-size:clamp(1.25rem,2.8vw,2.1rem)!important;line-height:1.1!important}
 #pro-bowl-card .pro-bowl-countdown.is-championship-week{font-size:1.05rem!important;font-weight:950!important;letter-spacing:.06em!important;color:#ffe7a3!important}
 @media(max-width:650px){#pro-bowl-card .pro-bowl-card__intro{grid-template-columns:minmax(0,1fr) minmax(118px,auto)!important;column-gap:8px!important;min-height:96px!important;padding:12px!important}#pro-bowl-card .pro-bowl-card__intro h2{font-size:clamp(1rem,4.4vw,1.3rem)!important}#pro-bowl-card .pro-bowl-countdown{white-space:normal!important;max-width:145px!important}#pro-bowl-card .pro-bowl-countdown strong{font-size:clamp(.85rem,3.5vw,1.25rem)!important}#pro-bowl-card .pro-bowl-countdown span{font-size:.5rem!important}}
+
+
+/* Pro Bowl game-day score cues */
+#pro-bowl-card .pro-bowl-team{border-color:var(--pro-bowl-accent,#5797bd);box-shadow:inset 3px 0 0 var(--pro-bowl-accent,#5797bd);transition:border-color .3s ease,box-shadow .3s ease,transform .3s ease}
+#pro-bowl-card .pro-bowl-team.is-pro-bowl-leader{box-shadow:inset 4px 0 0 var(--pro-bowl-accent,#5797bd),0 0 18px rgba(72,160,210,.22)}
+#pro-bowl-card .pro-bowl-team.is-pro-bowl-tied{box-shadow:inset 4px 0 0 #e5c66e,0 0 14px rgba(229,198,110,.2)}
+#pro-bowl-card .pro-bowl-team__head{position:relative}
+#pro-bowl-card .pro-bowl-leader-badge{display:inline-flex;align-items:center;margin-left:9px;padding:3px 7px;border:1px solid currentColor;border-radius:999px;color:#f4d77e;background:rgba(7,24,37,.78);font-size:.58rem;font-weight:950;letter-spacing:.08em;vertical-align:middle}
+@keyframes pro-bowl-score-pop{0%{transform:scale(1);text-shadow:none}38%{transform:scale(1.22);text-shadow:0 0 16px var(--pro-bowl-accent,#68c8ff)}100%{transform:scale(1);text-shadow:none}}
+#pro-bowl-card .pro-bowl-team__head>strong.is-score-pop{display:inline-block;animation:pro-bowl-score-pop .78s cubic-bezier(.2,.8,.25,1)}
+#pro-bowl-card .pro-bowl-score-race__bar>span{transition:width .9s cubic-bezier(.2,.75,.25,1)}
+#pro-bowl-card .pro-bowl-score-race__labels{font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){#pro-bowl-card .pro-bowl-team,#pro-bowl-card .pro-bowl-score-race__bar>span{transition:none}#pro-bowl-card .pro-bowl-team__head>strong.is-score-pop{animation:none}}
