@@ -1,0 +1,461 @@
+/* Shared matchup typography, scores and playing-time bars come from livescores.css. */
+#pro-bowl-card, #pro-bowl-modal { --bowl-gold: #d4ad62; }
+#pro-bowl-card {
+    position: relative;
+    overflow: clip;
+    border: 1px solid var(--bowl-gold);
+    background: #eef3f7;
+    margin-bottom: 16px;
+}
+.fs5-live-dark #pro-bowl-card { background: #081a28; }
+.pro-bowl-card__intro {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--bowl-gold);
+    background: linear-gradient(112deg, #07182a, #143e5e 55%, #081c30);
+    box-shadow: inset 4px 0 var(--bowl-gold);
+}
+.pro-bowl-card__intro img {
+    width: 52px;
+    height: 46px;
+    object-fit: contain;
+    flex: none;
+}
+.pro-bowl-card__intro h2 {
+    margin: 0;
+    color: #fff1ca;
+    font-size: clamp(1rem, 1.6vw, 1.3rem);
+    font-weight: 950;
+    letter-spacing: .065em;
+    line-height: 1.15;
+}
+.pro-bowl-card__intro p {
+    margin: 3px 0 0;
+    color: #e5bd75;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .035em;
+}
+.pro-bowl-card__intro::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    margin-left: 8px;
+    background: linear-gradient(90deg, transparent, rgba(212,173,98,.7));
+}
+.pro-bowl-body {
+    display: grid;
+    grid-template-columns: minmax(0, 39fr) minmax(0, 61fr);
+    gap: 12px;
+    padding: 12px;
+}
+.pro-bowl-art {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    container-type: inline-size;
+    align-self: center;
+    min-width: 0;
+    border-radius: 10px;
+    overflow: clip;
+}
+.pro-bowl-art > img {
+    display: block;
+    border-radius: 10px;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+}
+@media (min-width: 851px) {
+    .pro-bowl-board { align-self: start; }
+    .pro-bowl-art {
+        align-self: stretch;
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+    /* Only the board and artwork determine desktop card height. */
+    .pro-bowl-mvp { contain: size; max-height: 74px; }
+}
+.pro-bowl-mvp {
+    justify-self: stretch;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    border: 1px solid var(--bowl-gold);
+    border-radius: 9px;
+    background: linear-gradient(100deg, #fff3d8, #fff 45%);
+    color: #112f46;
+    font-size: .78rem;
+    line-height: 1.15;
+}
+.fs5-live-dark .pro-bowl-mvp {
+    background: linear-gradient(100deg, #302e26, #132b3c 45%);
+    color: #f1f6fa;
+}
+.pro-bowl-mvp__title {
+    color: #79520d;
+    font-size: .63rem;
+    font-weight: 900;
+    letter-spacing: .04em;
+}
+.pro-bowl-mvp__title span { display: block; font-weight: 700; letter-spacing: normal; }
+.fs5-live-dark .pro-bowl-mvp__title { color: #ffda8f; }
+.pro-bowl-mvp__result { flex: 1; min-width: 0; text-align: center; }
+.pro-bowl-mvp button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    padding: 0;
+    cursor: pointer;
+}
+.pro-bowl-mvp button:focus-visible, #pro-bowl-hint:focus-visible {
+    outline: 2px solid #4d9ac2;
+    outline-offset: -2px;
+}
+.pro-bowl-mvp__player {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    text-align: left;
+}
+.pro-bowl-mvp__player img { width: 32px; height: 32px; object-fit: contain; }
+.pro-bowl-mvp__player strong, .pro-bowl-mvp__player small {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.pro-bowl-mvp__player small { font-size: .67rem; }
+.pro-bowl-mvp__player b { font-size: 1.1rem; font-weight: 950; }
+.pro-bowl-mvp button.pro-bowl-mvp__next { width: 28px; height: 32px; font-size: 1.4rem; }
+@media (max-width: 850px) {
+    .pro-bowl-mvp { min-height: 48px; }
+    .pro-bowl-mvp__player strong, .pro-bowl-mvp__player small {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+@container (max-width: 390px) {
+    .pro-bowl-mvp { flex-wrap: wrap; align-content: center; row-gap: 2px; padding-block: 5px; }
+    .pro-bowl-mvp__title { width: 100%; display: flex; justify-content: space-between; }
+}
+.pro-bowl-board, .pro-bowl-teams {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 8px;
+    min-width: 0;
+}
+#pro-bowl-card .pro-bowl-team {
+    min-width: 0;
+    border-radius: 10px;
+    box-shadow: inset 4px 0 var(--pro-bowl-accent);
+}
+#pro-bowl-card .pro-bowl-team__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(88px, auto);
+    grid-template-areas: "identity badge score";
+    padding: 10px 13px;
+    background-color: transparent;
+}
+
+/* Sampled from the division PNGs. The same header is mirrored in the modal. */
+[data-division="Smokey Road"].pro-bowl-team__head { --tint-start: #dd4801; --tint-end: #031d86; }
+[data-division="Evans"].pro-bowl-team__head { --tint-start: #001a3a; --tint-end: #d9af59; }
+[data-division="Madras"].pro-bowl-team__head { --tint-start: #e20001; --tint-end: #000; }
+.pro-bowl-team__head[data-division] {
+    --tint-strength: 26%;
+    background-image: linear-gradient(100deg,
+        color-mix(in srgb, var(--tint-start) var(--tint-strength), transparent),
+        transparent 41% 59%,
+        color-mix(in srgb, var(--tint-end) var(--tint-strength), transparent));
+}
+.fs5-live-dark .pro-bowl-team__head { --tint-strength: 30%; }
+.pro-bowl-team__head .team-identity { grid-area: identity; }
+.pro-bowl-team__head .team-avatar {
+    height: 52px;
+    width: 52px;
+    flex: none;
+    background: transparent;
+    object-fit: contain;
+    border-radius: 0;
+}
+.pro-bowl-team__head .playing-time-wrap { max-width: 170px; }
+.pro-bowl-team__head .playing-time-label { white-space: normal; color: #486277; opacity: 1; }
+.fs5-live-dark .pro-bowl-team__head .playing-time-label { color: #b6cbd9; }
+.pro-bowl-team__head .score-box { grid-area: score; font-variant-numeric: tabular-nums; }
+.pro-bowl-team__head .team-identity .pro-bowl-status:empty { display: none; }
+.pro-bowl-leader-badge {
+    grid-area: badge;
+    justify-self: end;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: #fff1c4;
+    color: #694800;
+    font-size: .58rem;
+    font-weight: 950;
+    letter-spacing: .08em;
+}
+.fs5-live-dark .pro-bowl-leader-badge { background: #403720; color: #ffe194; }
+.pro-bowl-team__head.is-pro-bowl-champion {
+    border-radius: 10px;
+    outline: 2px solid var(--bowl-gold);
+    outline-offset: -2px;
+    box-shadow: inset 0 0 12px rgba(212,173,98,.2);
+}
+.is-pro-bowl-champion .pro-bowl-leader-badge {
+    display: inline-block;
+    box-sizing: border-box;
+    max-width: 100%;
+    border: 1px solid var(--bowl-gold);
+    border-radius: 7px;
+    padding: 2px 4px;
+    line-height: 1.2;
+    text-align: center;
+    letter-spacing: .035em;
+}
+.pro-bowl-modal-summaries .pro-bowl-leader-badge {
+    margin-top: 3px;
+    padding-inline: 2px;
+    font-size: .55rem;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 1000px) {
+    #pro-bowl-card .is-pro-bowl-champion .pro-bowl-leader-badge { max-width: 82px; }
+}
+
+/* Matchup dialog. The shared modal supplies the backdrop, scroll panel and player rows. */
+#pro-bowl-modal .fs5-modal__panel {
+    --panel-inset: 24px;
+    width: min(1380px, 100%);
+    box-sizing: border-box;
+    padding-top: 0;
+}
+#pro-bowl-modal .pro-bowl-card__intro {
+    margin-inline: calc(-1 * var(--panel-inset));
+    padding-right: 62px;
+}
+#pro-bowl-modal .fs5-modal__close { z-index: 4; }
+.pro-bowl-modal-overview { padding: 12px 0 10px; }
+.pro-bowl-modal-race { margin-bottom: 12px; }
+.pro-bowl-modal-summaries,
+#pro-bowl-modal .modal-lineups {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 12px;
+    row-gap: 0;
+}
+.pro-bowl-modal-summaries .pro-bowl-team__head {
+    border: 1px solid #dce6ed;
+    border-top: 3px solid var(--pro-bowl-accent);
+    background-color: #f3f7fa;
+    border-radius: 12px;
+    min-width: 0;
+    padding: 12px;
+}
+.fs5-live-dark .pro-bowl-modal-summaries .pro-bowl-team__head {
+    background-color: #172b3a;
+    border-color: var(--pro-bowl-accent) #29404f #29404f;
+}
+.pro-bowl-modal-summaries .team-avatar { width: 40px; height: 40px; }
+.pro-bowl-modal-summaries .score-box strong { font-size: 1.35rem; }
+.pro-bowl-modal-summaries .team-identity h3 { font-size: .95rem; }
+#pro-bowl-modal .modal-team-column { min-width: 0; }
+#pro-bowl-modal .modal-team-column > h4 { display: none; }
+#pro-bowl-modal .player-row { box-sizing: border-box; }
+#pro-bowl-modal .player-row:focus-visible { outline: 2px solid #4d9ac2; outline-offset: -3px; }
+#pro-bowl-modal .player-main strong,
+#pro-bowl-modal .player-game-info span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+#pro-bowl-modal .player-main small { overflow-wrap: anywhere; }
+#pro-bowl-modal .player-game-info { flex-wrap: wrap; gap: 2px 6px; }
+.pro-bowl-pending-slot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 12px;
+    color: #526f82;
+    font-size: .72rem;
+    overflow-wrap: anywhere;
+}
+.fs5-live-dark .pro-bowl-pending-slot { color: #b6cbd9; }
+.pro-bowl-pending-slot strong { margin-left: auto; font-size: .6rem; }
+
+@media (min-width: 901px) {
+    #pro-bowl-modal { padding-block: 6px; }
+    #pro-bowl-modal .fs5-modal__panel { max-height: calc(100dvh - 12px); }
+    /* Share the nine row tracks so a longer team name expands all three cells. */
+    #pro-bowl-modal .modal-lineups { grid-template-rows: repeat(9, auto); }
+    #pro-bowl-modal .modal-team-column {
+        display: grid;
+        grid-row: 1 / -1;
+        grid-template-rows: subgrid;
+    }
+}
+@media (max-width: 900px) {
+    /* Overlay the header, then share the sticky race row without adding height. */
+    #pro-bowl-modal .fs5-modal__close {
+        position: sticky;
+        display: block;
+        top: 10px;
+        right: auto;
+        margin: 0 calc(10px - var(--panel-inset)) -38px auto;
+    }
+    /* Allow for wrapped projection labels when tabbing back through the lineup. */
+    #pro-bowl-modal .fs5-modal__panel { scroll-padding-top: 248px; }
+    .pro-bowl-modal-overview {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        padding: 6px 0;
+        background: inherit;
+    }
+    .pro-bowl-modal-race { margin: 0 calc(54px - var(--panel-inset)) 5px 0; }
+    .pro-bowl-modal-race .pro-bowl-score-race { padding: 5px; }
+    .pro-bowl-modal-race .pro-bowl-score-race__bar { height: 8px; margin: 4px 0; }
+    .pro-bowl-modal-race .pro-bowl-score-race__labels > div { gap: 0; }
+    .pro-bowl-modal-summaries .playing-time-wrap { margin-top: 2px; }
+    .pro-bowl-modal-summaries .score-projection { margin-top: 1px; }
+    #pro-bowl-modal .modal-lineups { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+    #pro-bowl-modal .modal-team-column > h4 {
+        display: block;
+        margin: 0;
+        padding: 10px 12px;
+        border-left: 4px solid var(--pro-bowl-accent);
+        text-transform: uppercase;
+    }
+    .pro-bowl-modal-summaries { column-gap: 5px; }
+    .pro-bowl-modal-summaries .pro-bowl-team__head,
+    .pro-bowl-modal-summaries .team-identity {
+        flex-direction: column;
+        gap: 2px;
+        text-align: center;
+    }
+    .pro-bowl-modal-summaries .pro-bowl-team__head { padding: 4px 3px; }
+    .pro-bowl-modal-summaries .team-identity { width: 100%; }
+    .pro-bowl-modal-summaries .team-identity > div { width: 100%; }
+    .pro-bowl-modal-summaries .team-identity h3 { font-size: clamp(.66rem, 2.3vw, .85rem); }
+    .pro-bowl-modal-summaries .team-avatar { width: 32px; height: 32px; }
+    .pro-bowl-modal-summaries .playing-time-wrap { margin-inline: auto; }
+    .pro-bowl-modal-summaries .score-box { text-align: center; min-width: 0; }
+    .pro-bowl-modal-summaries .score-box strong { font-size: 1.05rem; }
+    .pro-bowl-modal-summaries .score-projection { white-space: normal; }
+}
+
+@media (max-width: 700px) {
+    #pro-bowl-modal .fs5-modal__panel { --panel-inset: 16px; }
+}
+@media (max-width: 900px) and (max-height: 500px) and (min-width: 460px) {
+    /* Keep room for the lineups on landscape phones. */
+    #pro-bowl-modal .fs5-modal__panel { scroll-padding-top: 178px; }
+    .pro-bowl-modal-summaries .team-identity { flex-direction: row; gap: 4px; }
+    .pro-bowl-modal-summaries .score-box { display: flex; align-items: baseline; gap: 4px; }
+    .pro-bowl-modal-race .pro-bowl-score-race__labels > div { display: flex; gap: 4px; }
+}
+
+/* Division score race */
+.pro-bowl-score-race {
+    padding: 9px 12px;
+    background: #f8fbfd;
+    border: 1px solid #cbdbe6;
+    color: #193e59;
+    border-radius: 10px;
+    font-variant-numeric: tabular-nums;
+}
+.fs5-live-dark .pro-bowl-score-race {
+    background: #102534;
+    border-color: #30495a;
+    color: #e8f2f7;
+}
+.pro-bowl-score-race__title {
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    font-size: .6rem;
+    font-weight: 850;
+    opacity: .85;
+}
+.pro-bowl-score-race__bar {
+    display: flex;
+    height: 10px;
+    margin: 7px 0;
+    overflow: hidden;
+    border-radius: 999px;
+}
+.pro-bowl-score-race__bar > span {
+    box-sizing: border-box;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.15);
+    transition: width .9s cubic-bezier(.2,.75,.25,1);
+}
+.pro-bowl-score-race__bar > span + span { border-left: 1px solid rgba(255,255,255,.65); }
+.pro-bowl-score-race__labels {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    text-align: center;
+    font-size: .7rem;
+}
+.pro-bowl-score-race__labels > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 5px;
+}
+.pro-bowl-score-race__labels span { font-weight: 950; }
+@media (max-width: 1000px) {
+    .pro-bowl-body { gap: 8px; padding: 8px; }
+    #pro-bowl-card .pro-bowl-team__head {
+        grid-template-columns: minmax(0,1fr) auto;
+        grid-template-areas: "identity score" "identity badge";
+        padding: 9px 11px;
+        gap: 7px;
+    }
+    .pro-bowl-team__head .team-avatar { width: 46px; height: 46px; }
+    .pro-bowl-team__head .playing-time-wrap { max-width: 145px; }
+    .pro-bowl-team__head .team-identity { gap: 7px; }
+    .pro-bowl-score-race__labels > div { display: grid; align-content: space-between; gap: 2px; }
+}
+@media (max-width: 850px) {
+    .pro-bowl-body { grid-template-columns: minmax(0,1fr); }
+    .pro-bowl-art { justify-items: center; }
+    .pro-bowl-art > img { max-height: 300px; }
+}
+@media (max-width: 520px) {
+    .pro-bowl-card__intro { gap: 7px; padding: 8px 10px; }
+    .pro-bowl-card__intro::after { display: none; }
+    .pro-bowl-card__intro img { width: 38px; height: 36px; }
+    .pro-bowl-card__intro h2 { font-size: clamp(.72rem, 3.5vw, 1rem); letter-spacing: .035em; }
+    .pro-bowl-card__intro p { font-size: .65rem; }
+    .pro-bowl-body { padding: 6px; gap: 6px; }
+    .pro-bowl-score-race { padding: 8px 6px; }
+    .pro-bowl-score-race__labels { font-size: .62rem; overflow-wrap: anywhere; }
+}
+
+@keyframes pro-bowl-score-pop {
+    0%, 100% { transform: scale(1); text-shadow: none; }
+    38% { transform: scale(1.22); text-shadow: 0 0 16px var(--pro-bowl-accent); }
+}
+@keyframes pro-bowl-segment-pop {
+    0%, 100% { filter: brightness(1); transform: scaleY(1); }
+    38% { filter: brightness(1.65); transform: scaleY(1.42); }
+}
+@keyframes pro-bowl-odds-pop {
+    0%, 100% { transform: translateY(0); }
+    35% { transform: translateY(-2px); color: #ffe28b; text-shadow: 0 0 10px rgba(255,210,90,.45); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .pro-bowl-team__head .score-box > .is-score-pop { animation: pro-bowl-score-pop .78s cubic-bezier(.2,.8,.25,1); }
+    .pro-bowl-score-race__bar > .is-score-pop { animation: pro-bowl-segment-pop .78s cubic-bezier(.2,.8,.25,1); }
+    .pro-bowl-score-race__labels .is-odds-pop { animation: pro-bowl-odds-pop .55s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pro-bowl-score-race__bar > span { transition: none; }
+}

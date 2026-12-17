@@ -1,6 +1,6 @@
 # FS5 Live Scores Project Context
 
-Last updated: 2026-09-30
+Last updated: 2026-12-16
 
 ## Purpose and release state
 
@@ -24,6 +24,18 @@ This is the durable feature context for the public FS5 Live Scores page. The imp
 - ESPN is not used by the server-side Discord alert function because production Netlify requests receive HTTP 403.
 - Historical rivalry data uses the browser-safe `site_h2h_page` Supabase RPC. Matchup-modal H2H links pass the two canonical owner IDs to `/h2h/`, where the existing selectors and load path auto-populate valid pairs.
 - Browser `localStorage` is used only for non-authoritative preferences and caches such as notifications, theme, metadata, and presentation snapshots.
+
+### Pro Bowl
+
+- Load `probowl.css` after `livescores.css` and `probowl.js` before `livescores.js`. The card reuses the regular matchup, identity, avatar and theme classes.
+- Edit `EVENT` in `probowl.js`. The test event is enabled for 2026 Week 15. Set `week` to 17 for the official event. The season must match the configured Sleeper league. The enabled card stays visible across week selections. Only division lineups collapse. Setting `enabled: false` hides the feature and skips event loads.
+- Each starter stores a Sleeper `id` and a fixed `fantasyTeam` name from the December 17, 2026 FS5 roster snapshot. Update both manually, including defenses. Transactions do not change labels. An empty `id` is pending. Duplicate IDs are excluded everywhere, as are unknown and ineligible players. FLEX accepts RB, WR or TE. No ownership checks or bench apply.
+- `createWeekFeeds()` shares matching requests and caches. The event keeps its own weekly scores and game cache, including player modal context. Use explicit `players_points` first, then event-week stats with FS5 scoring settings. Zero and negative scores count. A valid starter without a score leaves the total unavailable.
+- `divisionForecast()` starts with actual points. For each unfinished starter add the nonnegative projection gap capped at projection × remaining fraction f (195-minute estimate, 50% if live kickoff unknown, minimum 1% until final). Only the probability model applies this cap. Division SD is the larger of 28% of Σ(|projection| × √f) and 3 × √mean(f), with finished starters at f = 0.
+- `winProbabilities()` assumes independent normal division totals and deterministically integrates the two correlated victory margins per division. These are estimates without historical calibration or player correlations. Missing starters, scores, game states or needed projections leave all odds pending. Confirmed finals use actual scores only, splitting first place equally on ties. The modal copies the card on each existing refresh.
+- Only confirmed finals with complete scores award the championship to every division tied for the highest actual total. MVP candidates are starters whose games have begun on the current leading division(s), then the champion(s). Equal top scorers share MVP eligibility and can be cycled in the panel. Missing standings or player data prevent an award.
+- Probability labels use largest remainders to total 100.0%. Display order resolves equal fractional remainders only. Bars use raw shares, and rounded percentages never determine awards.
+- `updateProBowl()` uses the existing visible-tab clock and Refresh button. Event-only polling runs every 5 seconds during play or 30 seconds when idle in the current week. Other weeks load on demand. No extra timer, overlapping event loads or event requests for blank lineups. Initialization or render failure disables only the showcase.
 
 ### GOTW / SportsBook boundary
 
@@ -89,6 +101,7 @@ These normal windows cover only standard Thursday, Sunday, and Monday games. Sat
 - `livescores/index.html` — page markup, controls, navigation, regions, and modals.
 - `livescores/livescores.css` — page-specific responsive, card, theme, and modal presentation.
 - `livescores/livescores.js` — browser state, loading, rendering, polling, notifications, GOTW matching, predictions, rivalry data, and modals.
+- `livescores/probowl.js` and `livescores/probowl.css` — Pro Bowl configuration, rendering, controls and scoped presentation.
 - `netlify/functions/live-scores.js` — server boundary for Sleeper and presentation-oriented ESPN/player requests.
 - `netlify/functions/discord-live.js` — shared Discord scheduled handler and alert logic.
 - `netlify/functions/discord-live-sunday-start.js` and `discord-live-sunday-day.js` — minimal Sunday schedule wrappers.
