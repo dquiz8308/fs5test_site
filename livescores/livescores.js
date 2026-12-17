@@ -2317,6 +2317,15 @@
     }
 
 
+    function applyMatchupTheme(element, surface, teams, week) {
+        if (!window.applyFS5MatchupTheme) return;
+        var owners = teams.map(function (team) {
+            var info = state.rosterMap.get(String(team.roster_id));
+            return info && info.roster && SLEEPER_TO_HISTORICAL_OWNER_IDS[String(info.roster.owner_id)];
+        });
+        window.applyFS5MatchupTheme(element, surface, CONFIG.season, Number(week), owners);
+    }
+
     function isGotwMatchup(teams, week) {
         if (!Array.isArray(teams) || teams.length < 2) return null;
         return state.gotwMarkets.find(function(market) {
@@ -2449,6 +2458,7 @@
             head.innerHTML = '<span>' + (gotwMarket ? esc(matchupTitle.trim()) : 'FS5 MATCHUP') + '</span><span class="matchup-card__state' + (matchupState === 'LIVE' ? ' is-current' : '') + '">' + matchupState + '</span>';
             card.appendChild(head);
             addGotwPresentation(card, gotwMarket, matchupState);
+            applyMatchupTheme(card, "card", teams, week);
             teams.forEach(function (matchup, index) {
                 var info = state.rosterMap.get(String(matchup.roster_id));
                 var team = document.createElement("div"); team.className = "matchup-team";
@@ -2658,6 +2668,7 @@
         scoreline.appendChild(aSide); scoreline.appendChild(aScore); scoreline.appendChild(versus); scoreline.appendChild(bScore); scoreline.appendChild(bSide);
         title.appendChild(scoreline);
         body.appendChild(title);
+        applyMatchupTheme(body, "modal", teams, week);
         if (isFinalMatchup) {
             appendPostgameRecap(body, teams);
         } else {

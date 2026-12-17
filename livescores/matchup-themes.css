@@ -1,0 +1,199 @@
+/* Keep the SportsBook ribbon, gold frame and matchup-state effects intact. */
+#matchup-grid .matchup-themed:not(.matchup-card--gotw) {
+    border-color: var(--match-accent);
+}
+#matchup-grid .matchup-themed > .matchup-card__head,
+#matchup-modal .modal-matchup-title.matchup-themed {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    background: linear-gradient(108deg, var(--match-primary), var(--match-secondary) 64%, var(--match-primary));
+}
+/* Limit the crop by header height so desktop widths don't magnify the subject. */
+.matchup-themed > .matchup-card__head::before,
+.modal-matchup-title.matchup-themed::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    top: 0;
+    right: var(--match-right);
+    height: 100%;
+    aspect-ratio: 5;
+    background: linear-gradient(rgb(0 0 0 / var(--match-overlay)), rgb(0 0 0 / var(--match-overlay))),
+        var(--match-image) center var(--match-vertical) / cover no-repeat;
+    mask-image: linear-gradient(90deg, transparent, black 40%, black 85%, transparent);
+}
+.matchup-theme-title { position: relative; }
+.modal-matchup-title.matchup-themed::before { max-width: 100%; }
+.matchup-theme-title::before {
+    content: attr(data-base-title);
+    visibility: hidden;
+}
+.matchup-theme-title > span {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    color: white;
+    text-shadow: 0 1px 3px #000;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+    text-wrap: balance;
+    line-height: 1.15;
+}
+.matchup-card--gotw .matchup-theme-title > span { font-size: .66rem; }
+@media (max-width: 700px) {
+    .matchup-card--gotw .matchup-theme-title > span { font-size: .61rem; }
+    .modal-matchup-title .matchup-theme-title > span { font-size: .69rem; }
+}
+@media (max-width: 520px) {
+    /* Use the open corner alongside the scores when the teams stack above them. */
+    .modal-matchup-title.matchup-themed::before {
+        right: var(--match-compact-right);
+        background-size: auto, auto 95%;
+        background-position: center, right var(--match-compact-vertical);
+        mask-image: linear-gradient(90deg, transparent, black 60%, black 89%, transparent),
+            linear-gradient(transparent 22%, black 44%);
+        mask-composite: intersect;
+    }
+}
+@media (max-width: 370px) {
+    /* Leave the gap before the Live and GOTW badges for the artwork. */
+    .matchup-themed.matchup-card--gotw .matchup-card__head::before { right: var(--match-compact-right); }
+    .matchup-card--gotw .matchup-theme-title > span { max-width: 105px; }
+}
+#matchup-grid .matchup-themed:not(.matchup-card--gotw) .matchup-theme-title {
+    flex: 1;
+    opacity: 1;
+}
+#matchup-grid .matchup-themed:not(.matchup-card--victory, .matchup-card--witching, .matchup-card--final) .matchup-card__state {
+    background-color: #edf2f5;
+    color: #324c60;
+}
+#matchup-grid .matchup-themed:not(.matchup-card--victory, .matchup-card--witching, .matchup-card--final) .matchup-card__state.is-current {
+    background-color: #def6eb;
+    color: #12804a;
+}
+#matchup-modal .matchup-themed:not(.modal-matchup-title--gotw) {
+    border-color: var(--match-accent);
+}
+#matchup-modal .matchup-themed .modal-matchup-side span,
+#matchup-modal .matchup-themed .modal-matchup-scoreline > strong {
+    color: white;
+    text-shadow: 0 1px 3px #000, 0 0 6px #000;
+}
+
+/* Derive both surfaces from one palette. Keep text contrast independent of tint. */
+.matchup-palette {
+    --match-paper: #fff;
+    --match-ink: color-mix(in srgb, var(--match-secondary) 32%, #18171b);
+    --match-muted: color-mix(in srgb, var(--match-primary) 21%, #514f57);
+    --match-score: color-mix(in srgb, var(--match-primary) 62%, #130d15);
+    --match-edge: color-mix(in srgb, var(--match-primary) 24%, var(--match-paper));
+    --match-depth: calc(32% * var(--match-intensity));
+    --match-glaze: color-mix(in srgb, var(--match-accent) var(--match-depth), var(--match-paper));
+    --match-shadow: color-mix(in srgb, var(--match-secondary) var(--match-depth), var(--match-paper));
+    --match-soft: color-mix(in srgb, var(--match-primary) calc(12% * var(--match-intensity)), var(--match-paper));
+    --match-band: linear-gradient(108deg, var(--match-glaze), var(--match-soft) 49%, var(--match-shadow));
+    --match-panel: linear-gradient(110deg, var(--match-soft), var(--match-paper) 48%, var(--match-shadow));
+}
+.fs5-live-dark .matchup-palette {
+    --match-paper: #161519;
+    --match-ink: color-mix(in srgb, var(--match-accent) 6%, white);
+    --match-muted: color-mix(in srgb, var(--match-accent) 12%, #dedde2);
+    --match-score: color-mix(in srgb, var(--match-accent) 15%, white);
+    --match-edge: color-mix(in srgb, var(--match-accent) 33%, #453d43);
+    --match-depth: calc(75% * var(--match-intensity));
+    --match-glaze: color-mix(in srgb, var(--match-primary) var(--match-depth), var(--match-paper));
+    --match-soft: color-mix(in srgb, var(--match-primary) calc(28% * var(--match-intensity)), var(--match-paper));
+}
+
+/* Paint the existing mobile gutters underneath the inset sections. The
+   SportsBook card sets its background with !important, separately from its frame. */
+#matchup-grid .matchup-palette {
+    background: var(--match-soft) !important;
+}
+#matchup-grid .matchup-palette > .matchup-team:not(.matchup-team--winner, .matchup-team--victory),
+#matchup-modal-body.matchup-palette .modal-team-header {
+    background: var(--match-band);
+    border-color: var(--match-edge);
+    box-shadow: inset 3px 0 var(--match-accent);
+}
+#matchup-grid .matchup-palette .vs-divider {
+    /* Clear the overlapping team rows even under the GOTW stacking rule. */
+    z-index: 2;
+    background: linear-gradient(var(--match-edge), var(--match-edge)) center / 100% 1px no-repeat,
+        var(--match-band) center / 100% calc(100% - 16px) no-repeat;
+}
+#matchup-grid .matchup-palette .vs-divider span {
+    background: color-mix(in srgb, var(--match-primary) 78%, black);
+    border-color: var(--match-soft);
+    box-shadow: 0 0 0 1px var(--match-edge);
+}
+#matchup-grid .matchup-palette .team-identity h3,
+#matchup-modal-body.matchup-palette .modal-team-header h3 {
+    color: var(--match-ink);
+}
+#matchup-grid .matchup-palette .matchup-team:not(.matchup-team--winner, .matchup-team--victory) .score-box strong,
+#matchup-modal-body.matchup-palette .modal-team-header > strong {
+    color: var(--match-score);
+}
+#matchup-grid .matchup-palette .team-identity > div > :is(span, small),
+#matchup-grid .matchup-palette .playing-time-label,
+#matchup-grid .matchup-palette .score-projection,
+#matchup-modal-body.matchup-palette :is(.modal-team-header span, .modal-team-column > h4) {
+    color: var(--match-muted);
+}
+
+/* Preserve the regular probability lanes, live markers and playing-time bars. */
+#matchup-grid .matchup-palette > .predictor,
+#matchup-modal-body.matchup-palette .modal-predictor {
+    background: var(--match-band);
+    border-color: var(--match-edge);
+}
+#matchup-grid .matchup-palette > :is(.postgame-recap, .postgame-awards, .points-bank),
+#matchup-modal-body.matchup-palette :is(.rivalry-history, .playoff-impact) {
+    background: var(--match-panel);
+    border-color: var(--match-edge);
+}
+#matchup-grid .matchup-palette .prob-sub,
+#matchup-modal-body.matchup-palette .modal-prob-meta {
+    background: transparent;
+    color: var(--match-muted);
+}
+#matchup-grid .matchup-palette :is(.prob-labels, .prob-labels b, .matchup-mvp strong),
+#matchup-modal-body.matchup-palette :is(.modal-prob-labels, .modal-prob-labels b, .modal-prob-labels span,
+    .modal-prob-meta strong, .playoff-impact__head strong, .rivalry-history__head strong) {
+    color: var(--match-ink);
+}
+#matchup-grid .matchup-palette > :is(.trash-talk, .odds-change-reason, .matchup-mvp) {
+    background: var(--match-soft);
+    color: var(--match-ink);
+    border-color: var(--match-edge);
+}
+#matchup-grid .matchup-palette > .trash-talk {
+    background: var(--match-band);
+}
+.fs5-live-dark #matchup-grid .matchup-palette .matchup-mvp span { color: #f4ce78; }
+#matchup-grid .matchup-palette > .matchup-hint {
+    background: linear-gradient(105deg, color-mix(in srgb, var(--match-primary) 65%, black),
+        color-mix(in srgb, var(--match-secondary) 65%, black));
+    border-color: var(--match-edge);
+    color: #fff;
+}
+#matchup-grid .matchup-palette :is(.postgame-recap__stats div, .postgame-award),
+#matchup-modal-body.matchup-palette .playoff-impact__scenarios > div {
+    background: var(--match-paper);
+    border-color: var(--match-edge);
+}
+#matchup-grid .matchup-palette :is(.postgame-recap__title, .postgame-recap__stats span, .postgame-award span, .postgame-award small),
+#matchup-modal-body.matchup-palette :is(.rivalry-history__record span, .rivalry-history__meta, .rivalry-history__status,
+    .playoff-impact__scenarios span, .playoff-impact__scenarios small, .playoff-impact p) {
+    color: var(--match-muted);
+}
+#matchup-grid .matchup-palette :is(.matchup-mvp b, .postgame-recap__stats strong, .postgame-award strong),
+#matchup-modal-body.matchup-palette :is(.rivalry-history__record b, .rivalry-history a, .playoff-impact__scenarios strong) {
+    color: var(--match-score);
+}
+#matchup-modal-body.matchup-palette .modal-team-column { border-color: var(--match-edge); }

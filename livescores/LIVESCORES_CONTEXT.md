@@ -1,6 +1,6 @@
 # FS5 Live Scores Project Context
 
-Last updated: 2026-12-16
+Last updated: 2026-12-17
 
 ## Purpose and release state
 
@@ -25,10 +25,17 @@ This is the durable feature context for the public FS5 Live Scores page. The imp
 - Historical rivalry data uses the browser-safe `site_h2h_page` Supabase RPC. Matchup-modal H2H links pass the two canonical owner IDs to `/h2h/`, where the existing selectors and load path auto-populate valid pairs.
 - Browser `localStorage` is used only for non-authoritative preferences and caches such as notifications, theme, metadata, and presentation snapshots.
 
+### Custom matchup themes
+
+- The commissioner supplies the matchup, season/week, custom title and artwork location. Codex resolves both stable FS5 IDs through Sleeper roster owners and `SLEEPER_TO_HISTORICAL_OWNER_IDS` in `livescores.js`. Matching ignores owner order, display names and GOTW status.
+- Ordinary assignments require configuration only. Codex inspects the artwork, verifies its path relative to `/livescores/` and independently selects primary, secondary and accent colors, body `intensity` (0–1, default 0.8), card and modal positioning, phone offsets and overlay opacity (0–1). Append one entry to `themes` in `matchup-themes.js` and retain historical entries.
+- Use the **2026 Week 15 Bloodbath Bowl** as the approved visual reference. Apply clearly visible, coordinated artwork colors across the header, team backgrounds, scores, VS circle, full probability section including remaining projections, insights, footer and matchup modal. Preserve exact card dimensions, layout, GOTW branding and the semantic colors of probability, playing time and game status indicators.
+- Visually inspect the rendered card and modal on desktop and mobile in both light and dark modes. Correct faint tints, unintended white strips, unthemed sections, poor text contrast and artwork cropping issues before reporting completion.
+
 ### Pro Bowl
 
 - Load `probowl.css` after `livescores.css` and `probowl.js` before `livescores.js`. The card reuses the regular matchup, identity, avatar and theme classes.
-- Edit `EVENT` in `probowl.js`. The test event is enabled for 2026 Week 15. Set `week` to 17 for the official event. The season must match the configured Sleeper league. The enabled card stays visible across week selections. Only division lineups collapse. Setting `enabled: false` hides the feature and skips event loads.
+- Edit `EVENT` in `probowl.js`. The test event is enabled for 2026 Week 15. Set `week` to 17 for the official event. The season must match the configured Sleeper league. The enabled card stays visible across week selections. Selecting the card opens a dedicated Pro Bowl matchup modal with all three division lineups side by side on desktop and stacked on mobile. Setting `enabled: false` hides the feature and skips event loads.
 - Each starter stores a Sleeper `id` and a fixed `fantasyTeam` name from the December 17, 2026 FS5 roster snapshot. Update both manually, including defenses. Transactions do not change labels. An empty `id` is pending. Duplicate IDs are excluded everywhere, as are unknown and ineligible players. FLEX accepts RB, WR or TE. No ownership checks or bench apply.
 - `createWeekFeeds()` shares matching requests and caches. The event keeps its own weekly scores and game cache, including player modal context. Use explicit `players_points` first, then event-week stats with FS5 scoring settings. Zero and negative scores count. A valid starter without a score leaves the total unavailable.
 - `divisionForecast()` starts with actual points. For each unfinished starter add the nonnegative projection gap capped at projection × remaining fraction f (195-minute estimate, 50% if live kickoff unknown, minimum 1% until final). Only the probability model applies this cap. Division SD is the larger of 28% of Σ(|projection| × √f) and 3 × √mean(f), with finished starters at f = 0.
@@ -101,6 +108,7 @@ These normal windows cover only standard Thursday, Sunday, and Monday games. Sat
 - `livescores/index.html` — page markup, controls, navigation, regions, and modals.
 - `livescores/livescores.css` — page-specific responsive, card, theme, and modal presentation.
 - `livescores/livescores.js` — browser state, loading, rendering, polling, notifications, GOTW matching, predictions, rivalry data, and modals.
+- `livescores/matchup-themes.js` and `livescores/matchup-themes.css` — custom matchup assignments, owner-pair matching and scoped card and modal styling.
 - `livescores/probowl.js` and `livescores/probowl.css` — Pro Bowl configuration, rendering, controls and scoped presentation.
 - `netlify/functions/live-scores.js` — server boundary for Sleeper and presentation-oriented ESPN/player requests.
 - `netlify/functions/discord-live.js` — shared Discord scheduled handler and alert logic.
