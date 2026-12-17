@@ -152,6 +152,22 @@
     background: var(--match-band);
     border-color: var(--match-edge);
 }
+@media (max-width: 700px) {
+    /* Move the shared 10px margins inside the gradient, keeping the bar inset. */
+    #matchup-grid .matchup-palette > .predictor {
+        margin-inline: 0;
+        padding-inline: 20px;
+    }
+    /* Extend the lower bands to the card edges without moving their content. */
+    #matchup-grid .matchup-palette > :is(.matchup-mvp, .matchup-hint, .odds-change-reason) {
+        margin-inline: 0;
+        padding-inline: 20px;
+    }
+    #matchup-grid .matchup-palette > .trash-talk {
+        margin-inline: 0;
+        padding-inline: 24px;
+    }
+}
 #matchup-grid .matchup-palette > :is(.postgame-recap, .postgame-awards, .points-bank),
 #matchup-modal-body.matchup-palette :is(.rivalry-history, .playoff-impact) {
     background: var(--match-panel);
