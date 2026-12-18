@@ -1,12 +1,12 @@
 # FS5 Live Scores Project Context
 
-Last updated: 2026-12-17
+Last updated: 2026-12-18
 
 ## Purpose and release state
 
 This is the durable feature context for the public FS5 Live Scores page. The implementation remains compatible with the site's static HTML/CSS/JavaScript architecture and Netlify deployment.
 
-- Active branch: `finalize/livescores`.
+- Active test-site feature branch: `livescores/feature/custom_matches`.
 - Public route: `/livescores/`.
 - The visible navigation label is `Live`, placed immediately after Home throughout the maintained site navigation; it is active on the Live Scores page.
 - The homepage Current Season card shows `Live Scores` during `regular` and `postseason` phases only. It remains hidden during `preseason` and `completed` phases.
@@ -24,6 +24,15 @@ This is the durable feature context for the public FS5 Live Scores page. The imp
 - ESPN is not used by the server-side Discord alert function because production Netlify requests receive HTTP 403.
 - Historical rivalry data uses the browser-safe `site_h2h_page` Supabase RPC. Matchup-modal H2H links pass the two canonical owner IDs to `/h2h/`, where the existing selectors and load path auto-populate valid pairs.
 - Browser `localStorage` is used only for non-authoritative preferences and caches such as notifications, theme, metadata, and presentation snapshots.
+
+### Manual FS5 matchup overrides
+
+- Matchup overrides are complete and integrated into browser Live Scores. `livescores/matchup-overrides.js` loads before `livescores.js` and exposes the resolver and stable owner bridge to browser JavaScript and CommonJS. Discord integration is intentionally excluded; Discord continues using native Sleeper matchup assignments and existing player alerts.
+- `resolveMatchups({ season, week, rosters, matchups })` resolves Sleeper roster owners through stable FS5 IDs and returns complete canonical pairs. Unaffected rows retain their original matchup IDs; manual pairs reuse the weekly roster data, changing only `matchup_id` to `fs5:<season>:<week>:<lower owner ID>:<higher owner ID>`. Unpaired owners are excluded.
+- Append one entry per affected season/week to `OVERRIDES`, preserving earlier entries. Example (illustrative only): `{ season: 2026, week: 15, remove: [[1, 2]], add: [[1, 3]], byeOwners: [2] }`. Use stable FS5 owner IDs in either order. Explicitly remove an existing pair before re-pairing either owner; a bye also excludes its existing pair. Conflicting entries, missing required roster rows or starters, and absent removal targets throw errors. Recheck the actual weekly Sleeper data before configuring overrides.
+- `loadWeek()` resolves canonical pairs before normalization and regular rendering. Pro Bowl continues to consume the raw weekly feed through the existing shared request cache. Regular statistics, live feed, notifications, themes and GOTW use the resolved collection; synthetic IDs sort after native IDs within the same GOTW priority. Invalid resolution clears only regular scores and competitive panels, leaving Pro Bowl independent.
+- Missing numeric scores display as a dash and unavailable forecasts remain pending. The regular reaction snapshot includes season, week and canonical matchup/roster assignments. A changed assignment or week resets competitive event state and primes notifications after supplemental data loads. Recheck active postseason data for eliminated owners; missing lineups or scores are not reconstructed by the resolver.
+- Browser integration was verified with simulated feeds and actual Week 15 Sleeper data as fixtures. The temporary 2026 Week 15 override removes Max/Chris (12/5) and adds Bailey/Brycen (6/1) for live testing only. Remove it before transferring the feature to production. Actual live scoring verification for manually created matchups remains pending.
 
 ### Custom matchup themes
 
@@ -108,6 +117,7 @@ These normal windows cover only standard Thursday, Sunday, and Monday games. Sat
 - `livescores/index.html` — page markup, controls, navigation, regions, and modals.
 - `livescores/livescores.css` — page-specific responsive, card, theme, and modal presentation.
 - `livescores/livescores.js` — browser state, loading, rendering, polling, notifications, GOTW matching, predictions, rivalry data, and modals.
+- `livescores/matchup-overrides.js` — shared stable owner bridge, manual season/week configuration and canonical matchup resolver.
 - `livescores/matchup-themes.js` and `livescores/matchup-themes.css` — custom matchup assignments, owner-pair matching and scoped card and modal styling.
 - `livescores/probowl.js` and `livescores/probowl.css` — Pro Bowl configuration, rendering, controls and scoped presentation.
 - `netlify/functions/live-scores.js` — server boundary for Sleeper and presentation-oriented ESPN/player requests.
@@ -149,6 +159,7 @@ These normal windows cover only standard Thursday, Sunday, and Monday games. Sat
 
 - [x] Integrate the lowercase `/livescores/` route and dedicated Netlify function.
 - [x] Complete the current desktop/mobile design and modal/H2H integration.
+- [x] Complete and integrate browser matchup overrides.
 - [x] Replace temporary GOTW JSON/localStorage authority with the approved public Supabase RPC and stable owner IDs.
 - [x] Preserve and harden the four Discord alerts with fail-closed missing-data behavior.
 - [x] Replace Discord's server-side ESPN dependency with Sleeper game state and Yahoo period data for Ice Watch only.
@@ -159,6 +170,7 @@ These normal windows cover only standard Thursday, Sunday, and Monday games. Sat
 
 ### Pending
 
+- [ ] Verify actual live scoring for manually created matchups and remove temporary Week 15 overrides before production transfer.
 - [ ] Observe and validate a qualifying production Ice Watch alert.
 - [ ] Continue production reliability/concurrency/retention monitoring.
 - [ ] Complete performance/caching review and focused automated coverage.

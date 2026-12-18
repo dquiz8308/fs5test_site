@@ -24,7 +24,7 @@
     // The Head-to-Head archive uses FS5 owner IDs, while Live Scores receives
     // persistent Sleeper user IDs. Prefer this exact bridge over display names,
     // which are often unrelated to the manager's historical profile.
-    var SLEEPER_TO_HISTORICAL_OWNER_IDS = { "873396844556914688": 5, "994287491060473856": 8, "995754366676115456": 1, "995758683596402688": 11, "995760405496623104": 12, "995774054126727168": 2, "995776035922739200": 4, "996081602834870272": 10, "997351128473841664": 6, "1386037394611929088": 3, "1387603074578681856": 9, "1397338882659340288": 7 };
+    var SLEEPER_TO_HISTORICAL_OWNER_IDS = window.FS5MatchupOverrides && window.FS5MatchupOverrides.SLEEPER_TO_HISTORICAL_OWNER_IDS || {};
     var state = {
         currentWeek: 1,
         selectedWeek: 1,
@@ -37,6 +37,9 @@
         stats: {},
         projections: {},
         matchups: [],
+        matchupSignature: null,
+        matchupWeek: null,
+        primingMatchups: true,
         schedule: [],
         nflGames: [],
         previousScores: {},
@@ -377,17 +380,21 @@
 
 
     function formatScore(value) {
+        var number = numericScore(value);
+        return number == null ? "—" : number.toFixed(2);
+    }
+
+    function numericScore(value) {
+        if (value == null || (typeof value !== "number" && typeof value !== "string") || String(value).trim() === "") return null;
         var number = Number(value);
-        return Number.isFinite(number) ? number.toFixed(2) : "0.00";
+        return Number.isFinite(number) ? number : null;
     }
 
 
     function matchupTotal(matchup) {
-        if (!matchup) return 0;
-        var custom = Number(matchup.custom_points);
-        if (matchup.custom_points != null && Number.isFinite(custom)) return custom;
-        var standard = Number(matchup.points);
-        return Number.isFinite(standard) ? standard : 0;
+        if (!matchup) return null;
+        var custom = numericScore(matchup.custom_points);
+        return custom == null ? numericScore(matchup.points) : custom;
     }
 
 
@@ -398,8 +405,8 @@
             var points = matchup && matchup.players_points;
             if (points && typeof points === "object") {
                 Object.keys(points).forEach(function (id) {
-                    var value = Number(points[id]);
-                    if (Number.isFinite(value)) playerPoints[String(id)] = value;
+                    var value = numericScore(points[id]);
+                    if (value != null) playerPoints[String(id)] = value;
                 });
             }
             return copy;
@@ -498,12 +505,16 @@
 
     function getPlayerPoints(id) {
         var sleeperPoints = state.playerPoints && state.playerPoints[String(id)];
-        if (Number.isFinite(Number(sleeperPoints))) return Number(sleeperPoints);
+        if (numericScore(sleeperPoints) != null) return Number(sleeperPoints);
         var s = state.stats && state.stats[String(id)];
-        if (!s) return 0;
+        if (!s) return null;
         var direct = s.pts_ppr;
-        if (state.league && state.league.scoring_settings) direct = directFantasyPoints(s, state.league.scoring_settings);
-        return Number.isFinite(Number(direct)) ? Number(direct) : 0;
+        if (state.league && state.league.scoring_settings) {
+            var scoring = state.league.scoring_settings;
+            if (!Object.keys(scoring).some(function (key) { return numericScore(s[key]) != null; }) && numericScore(s.pts_ppr) == null) return null;
+            direct = directFantasyPoints(s, scoring);
+        }
+        return numericScore(direct);
     }
 
 
@@ -546,7 +557,7 @@
             [m, opponent].forEach(function (tm) {
                 getTeamPlayerIds(tm).forEach(function (pid) {
                     var pts = getPlayerPoints(pid);
-                    if (!best || pts > best.points) best = { id: String(pid), points: pts };
+                    if (pts != null && (!best || pts > best.points)) best = { id: String(pid), points: pts };
                 });
             });
         });
@@ -574,6 +585,7 @@
         // touchdown, score-swing, and projection-reaction emotes.
         if (Number(state.selectedWeek) < Number(state.currentWeek)) return "";
         var points = getPlayerPoints(id), projection = getProjection(id), prev = getPreviousPlayerPoints(id);
+        if (points == null) return "";
         var badges = [];
         // Player performance badges describe actual football activity. A future
         // starter has not had a chance to meet or miss a projection yet.
@@ -764,8 +776,10 @@
     function matchupProbability(a, b) {
         var rosterA = state.rosterMap.get(String(a.roster_id));
         var rosterB = state.rosterMap.get(String(b.roster_id));
-        var scoreA = Number(a.points || 0);
-        var scoreB = Number(b.points || 0);
+        var scoreA = a.points;
+        var scoreB = b.points;
+        var pending = { a: NaN, b: NaN, meanA: NaN, meanB: NaN, remainingA: NaN, remainingB: NaN };
+        if (scoreA == null || scoreB == null) return pending;
 
 
         // Once every active starter on both sides has finished, there is no
@@ -781,6 +795,7 @@
         }
         var remainingA = projectedRemaining(rosterA && rosterA.roster);
         var remainingB = projectedRemaining(rosterB && rosterB.roster);
+        if (!Number.isFinite(remainingA) || !Number.isFinite(remainingB)) return pending;
         var meanA = scoreA + remainingA;
         var meanB = scoreB + remainingB;
         var sdA = Math.max(3, remainingA * 0.28);
@@ -836,9 +851,10 @@
 
 
     function projectedRemaining(roster) {
-        if (!roster) return 0;
+        if (!roster) return NaN;
         var weekly = selectedWeekRoster(roster);
         var starters = Array.isArray(weekly.starters) ? weekly.starters.filter(Boolean) : [];
+        if (!starters.length) return NaN;
         return starters.reduce(function (sum, id) {
             var meta = playerMeta(id);
             var game = scheduleGameForTeam(meta && meta.team);
@@ -849,6 +865,7 @@
 
             // A finished NFL game has zero fantasy production remaining.
             if (status === 'complete') return sum;
+            if (current == null) return NaN;
 
 
             // Unknown schedule data: preserve the projection rather than inventing a game state.
@@ -876,6 +893,11 @@
         var trackClass = "prob-track prob-track--" + favoredSide + "-favored" + (hasLiveGame ? " prob-track--live" : "");
         var section = document.createElement("div");
         section.className = "predictor";
+        if (!Number.isFinite(pred.a)) {
+            section.innerHTML = '<div class="prob-sub">Win probability pending · scoring data unavailable</div>';
+            card.appendChild(section);
+            return;
+        }
         section.innerHTML = '<div class="prob-wrap"><div class="prob-labels"><b>' + esc(aInfo ? aInfo.teamName : "Team A") + ' ' + pred.a.toFixed(0) + '%</b><span>WIN PROBABILITY</span><b>' + pred.b.toFixed(0) + '% ' + esc(bInfo ? bInfo.teamName : "Team B") + '</b></div><div class="' + trackClass + '"><div class="prob-lane" aria-hidden="true"><div class="prob-fill" style="width:' + pred.a.toFixed(2) + '%"></div><span class="prob-pulse"></span></div><div class="prob-thumb" style="left:' + pred.a.toFixed(2) + '%"><span class="prob-badge">' + Math.max(pred.a, pred.b).toFixed(0) + '%</span></div></div><div class="prob-sub">Remaining projection: ' + formatScore(pred.remainingA) + ' vs ' + formatScore(pred.remainingB) + '</div></div>';
         card.appendChild(section);
     }
@@ -1091,7 +1113,7 @@
 
 
     function getScoreReaction(matchup, week) {
-        if (Number(week) !== Number(state.currentWeek)) return null;
+        if (Number(week) !== Number(state.currentWeek) || state.primingMatchups || matchup.points == null) return null;
         var key = String(matchup.roster_id);
         var now = Number(matchup.points || 0);
         var previous = state.previousScores[key];
@@ -1120,9 +1142,7 @@
 
 
     function getTeamPlayerIds(matchup) {
-        var info = state.rosterMap.get(String(matchup.roster_id));
-        var roster = info && info.roster;
-        var ids = Array.isArray(matchup.starters) ? matchup.starters.filter(Boolean) : (roster && Array.isArray(roster.starters) ? roster.starters.filter(Boolean) : []);
+        var ids = Array.isArray(matchup.starters) ? matchup.starters.filter(Boolean) : [];
         return ids.map(String);
     }
 
@@ -1135,13 +1155,14 @@
         });
         return {
             roster_id: rosterId,
-            starters: weekly && Array.isArray(weekly.starters) ? weekly.starters : (Array.isArray(source.starters) ? source.starters : []),
-            players: weekly && Array.isArray(weekly.players) ? weekly.players : (Array.isArray(source.players) ? source.players : [])
+            starters: weekly ? (Array.isArray(weekly.starters) ? weekly.starters : []) : (Array.isArray(source.starters) ? source.starters : []),
+            players: weekly ? (Array.isArray(weekly.players) ? weekly.players : []) : (Array.isArray(source.players) ? source.players : [])
         };
     }
 
 
     function teamIsFinished(matchup) {
+        if (matchup.points == null) return false;
         var ids = getTeamPlayerIds(matchup);
         if (!ids.length) return false;
         return ids.every(function (id) {
@@ -1187,17 +1208,17 @@
 
 
     function analyzeLiveEvents(matchups, week) {
-        if (week !== state.currentWeek) return;
+        if (week !== state.currentWeek || state.primingMatchups) return;
         var seen = new Set();
         matchups.forEach(function (m) {
             var liveStarters = getTeamPlayerIds(m).filter(function(id){ var meta=playerMeta(id)||{}; return gameStatus(scheduleGameForTeam(meta.team, week)) === 'in_game'; });
             var key = String(m.roster_id), now = Number(m.points || 0), previous = state.previousScores[key];
-            if (liveStarters.length && previous != null && Math.abs(now - Number(previous)) >= 0.001) {
+            if (m.points != null && liveStarters.length && previous != null && Math.abs(now - Number(previous)) >= 0.001) {
                 var delta = now - Number(previous);
                 appendEvent(teamLabel(m) + " " + (delta > 0 ? "gained " : "lost ") + Math.abs(delta).toFixed(2) + " points", delta > 0 ? "▲" : "▼", false, "score-" + key + "-" + now.toFixed(2));
             }
             liveStarters.forEach(function (id) {
-                if (playerTouchdownDelta(id) > 0 && !seen.has(id)) {
+                if (state.statsReadyForNotifications && playerTouchdownDelta(id) > 0 && !seen.has(id)) {
                     seen.add(id);
                     appendEvent(playerName(id) + " touchdown · " + teamLabel(m), "🏈🔥", true, "touchdown-" + id + "-" + playerTouchdownTotal(id));
                 }
@@ -1209,7 +1230,7 @@
 
     function teamProjectedFinish(matchup) {
         var info = state.rosterMap.get(String(matchup.roster_id));
-        var current = Number(matchup.points || 0);
+        var current = matchup.points == null ? NaN : matchup.points;
         return current + projectedRemaining(info && info.roster);
     }
 
@@ -1270,6 +1291,7 @@
 
 
     function matchupHasMondayTakeover(teams) {
+        if (teams.some(function (team) { return team.points == null; })) return false;
         if (!teams || teams.length < 2 || !sundayPlayersFinished(teams)) return false;
         var mondayA = mondayStarterIds(teams[0]);
         var mondayB = mondayStarterIds(teams[1]);
@@ -1302,6 +1324,7 @@
         var previous = state.previousProbabilities[key];
         if (!Number.isFinite(previous)) return null;
         var pred = matchupProbability(a,b);
+        if (!Number.isFinite(pred.a)) return null;
         var change = pred.a - previous;
         if (Math.abs(change) < 3) return null;
         var pa = Number(a.points||0), pb = Number(b.points||0);
@@ -1336,7 +1359,7 @@
                 allResultsFinal = false;
             }
         });
-        if (state.selectedWeek !== state.currentWeek || !liveNflGameInProgress() || allResultsFinal) {
+        if (!hasCompleteMatchupData || state.selectedWeek !== state.currentWeek || !liveNflGameInProgress() || allResultsFinal) {
             box.hidden = true;
             box.innerHTML = '';
             return;
@@ -1374,12 +1397,13 @@
         groups.forEach(function(t){
             if(t.length >= 2){
                 var a=t[0], b=t[1], p=matchupProbability(a,b);
-                rows.push({a:a,b:b,p:p,diff:Math.abs(Number(a.points||0)-Number(b.points||0)), finished:teamIsFinished(a)&&teamIsFinished(b)});
+                if (a.points != null && b.points != null && Number.isFinite(p.a)) rows.push({a:a,b:b,p:p,diff:Math.abs(a.points-b.points), finished:teamIsFinished(a)&&teamIsFinished(b)});
             }
         });
 
 
-        var leader = state.matchups.slice().sort(function(a,b){return Number(b.points||0)-Number(a.points||0);})[0];
+        if (!rows.length) { box.hidden = true; box.innerHTML = ''; return; }
+        var leader = state.matchups.filter(function(m){return m.points != null;}).sort(function(a,b){return b.points-a.points;})[0];
         var leagueLeader = leader ? teamLabel(leader) + ' leads the league at ' + formatScore(leader.points) + ' points.' : 'The scoreboard is ready.';
         var messages = [];
         var activeRows = rows.filter(function(r){ return !r.finished; });
@@ -1458,7 +1482,7 @@
                 messages.push('👀 Matchup to watch: ' + teamLabel(topProjected.a) + ' vs ' + teamLabel(topProjected.b) + ' has the highest projected combined score on the board.');
             }
         } else if (activeRows.length) {
-            var activeLeader = state.matchups.slice().sort(function(a,b){return Number(b.points||0)-Number(a.points||0);})[0];
+            var activeLeader = leader;
             if (activeLeader) messages.push('🎙️ ' + teamLabel(activeLeader) + ' leads the league at ' + formatScore(activeLeader.points) + ' points.');
 
 
@@ -1492,10 +1516,10 @@
 
             var active=currentPlayingCount();
             if(active.total) messages.push('👀 FS5 has ' + active.active + ' of ' + active.total + ' starters currently playing across the league.');
-        } else if (finalRows.length) {
+        } else if (finalRows.length && rows.length * 2 === state.matchups.length) {
             // Everything is final: make the booth explicitly postgame rather than
             // suggesting that any matchup is still underway.
-            var finalLeader = state.matchups.slice().sort(function(a,b){return Number(b.points||0)-Number(a.points||0);})[0];
+            var finalLeader = leader;
             if (finalLeader) messages.push('🏆 Week ' + state.selectedWeek + ' is final. ' + teamLabel(finalLeader) + ' finished as the league scoring leader at ' + formatScore(finalLeader.points) + ' points.');
             messages.push('🎙️ FS5 POSTGAME: The scoreboard is final. The booth is breaking down the biggest performances and margins from the week.');
         }
@@ -1507,7 +1531,7 @@
         }
 
 
-        if(!messages.length) messages.push('🎙️ FS5 POSTGAME: Final results are in.');
+        if(!messages.length) messages.push('🎙️ FS5 scoreboard updates are pending.');
 
 
         var storageKey='fs5_broadcast_queue_' + CONFIG.leagueId + '_w' + state.selectedWeek;
@@ -1541,6 +1565,7 @@
 
     function renderWatching() {
         var box=$('fs5-watching'); if(!box)return;
+        if (!state.matchups.length) { box.hidden = true; box.innerHTML = ''; return; }
         var c=currentPlayingCount();
         box.hidden=false; box.innerHTML='<span>👀 FS5 WATCHING</span><strong>'+c.active+' active player'+(c.active===1?'':'s')+'</strong><small>of '+c.total+' starters</small>';
     }
@@ -1553,17 +1578,16 @@
         var seenPlayers={};
         state.matchups.forEach(function(m){
             var info=state.rosterMap.get(String(m.roster_id));
-            if(info) teamRows.push({team:info.teamName,score:Number(m.points||0)});
+            if(info && m.points != null) teamRows.push({team:info.teamName,score:m.points});
             var weeklyRoster=selectedWeekRoster(Object.assign({}, info && info.roster || {}, m));
-            var rosterPlayers=weeklyRoster.players;
             var starters=weeklyRoster.starters.filter(Boolean);
-            var ids=starters.length ? starters : rosterPlayers;
+            var ids=starters;
             ids.forEach(function(id){
                 var key=String(id);
                 if(seenPlayers[key]) return;
                 seenPlayers[key]=true;
                 var pts=getPlayerPoints(id);
-                playerRows.push({name:playerName(id),score:Number(pts||0),team:info ? info.teamName : ''});
+                if (pts != null) playerRows.push({name:playerName(id),score:pts,team:info ? info.teamName : ''});
             });
         });
         teamRows.sort(function(a,b){return b.score-a.score;});
@@ -1614,6 +1638,7 @@
 
 
     function trashTalk(a,b) {
+        if (!Number.isFinite(matchupProbability(a,b).a)) return 'Scoring data pending.';
         var pa=Number(a.points||0), pb=Number(b.points||0), diff=Math.abs(pa-pb);
         var pred=matchupProbability(a,b), max=Math.max(pred.a,pred.b), min=Math.min(pred.a,pred.b);
         var winner=pa>=pb?teamLabel(a):teamLabel(b), loser=pa>=pb?teamLabel(b):teamLabel(a);
@@ -1829,7 +1854,7 @@
     function appendPlayoffImpact(card, teams, week) {
         // Historical weekly records are not retained in the live feed. Keep the
         // projection honest by showing it only for the current or future slate.
-        if (week < state.currentWeek || state.rosterMap.size < 2) return;
+        if (week < state.currentWeek || state.rosterMap.size < 2 || state.matchups.some(function (team) { return !Number.isFinite(teamProjectedFinish(team)); })) return;
         var playoffTeams = playoffTeamCount();
         var scenarios = teams.map(function (team) {
             var table = projectedPlayoffStandings(teams, team.roster_id);
@@ -1860,6 +1885,7 @@
             getTeamPlayerIds(team).forEach(function (id) { starters.push({ id: id, team: team, points: getPlayerPoints(id), projection: getProjection(id) }); });
             benchPlayerIds(team).forEach(function (id) { benches.push({ id: id, team: team, points: getPlayerPoints(id) }); });
         });
+        if (starters.concat(benches).some(function (player) { return player.points == null; })) return;
         var mvp = starters.slice().sort(function (a, b) { return b.points - a.points; })[0];
         var boom = starters.filter(function (player) { return player.projection > 0; }).sort(function (a, b) { return (b.points - b.projection) - (a.points - a.projection); })[0];
         var benchByTeam = teams.map(function (team) { return { team: team, points: benchPlayerIds(team).reduce(function (sum, id) { return sum + getPlayerPoints(id); }, 0) }; });
@@ -1881,6 +1907,7 @@
 
     function cardVibe(teams) {
         var p=matchupProbability(teams[0],teams[1]), max=Math.max(p.a,p.b), min=Math.min(p.a,p.b);
+        if (!Number.isFinite(p.a)) return '';
         if(teamIsFinished(teams[0]) && teamIsFinished(teams[1])) return ' matchup-card--final';
         if(!matchupHasActiveGame(teams[0],teams[1])) return '';
         var timeLeft=matchupPlayingTimePct(teams[0],teams[1]);
@@ -2042,6 +2069,7 @@
         // field. Pregame and completed matchups retain their normal score state.
         if (!matchupHasActiveGame(a, b)) return null;
         var pred = matchupProbability(a, b);
+        if (!Number.isFinite(pred.a)) return null;
         var key = matchupKey(a) || (String(a.roster_id) + '-' + String(b.roster_id));
         var previous = state.previousProbabilities[key];
         var labels = [teamLabel(a), teamLabel(b)];
@@ -2095,7 +2123,11 @@
         if (finished) return;
         if (!alert) return;
         var el = document.createElement('div'); el.className = 'matchup-alert matchup-alert--' + alert.type; el.textContent = alert.text; card.appendChild(el);
-        sendLiveNotification("FS5 matchup alert", alert.text, "matchup-alert-" + alert.type + "-" + card.getAttribute("data-matchup-key"));
+        var key = "matchup-alert-" + alert.type + "-" + card.getAttribute("data-matchup-key");
+        if (state.selectedWeek === state.currentWeek) {
+            if (state.primingMatchups) state.notificationEventTimes[key] = Date.now();
+            else sendLiveNotification("FS5 matchup alert", alert.text, key);
+        }
         setTimeout(function () { if (el.parentNode) { el.classList.add('is-fading'); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 350); } }, 10000);
     }
 
@@ -2105,7 +2137,7 @@
         var key = matchupKey(teams[0]) || (String(teams[0].roster_id) + "-" + String(teams[1].roster_id));
         var wasFinal = state.notificationMatchupStates[key];
         state.notificationMatchupStates[key] = isFinalMatchup;
-        if (!state.notificationsPrimed || !isFinalMatchup || wasFinal) return;
+        if (state.primingMatchups || !state.notificationsPrimed || !isFinalMatchup || wasFinal) return;
         var a = Number(teams[0].points || 0), b = Number(teams[1].points || 0);
         var result = a === b ? "ended in a tie" : teamLabel(a > b ? teams[0] : teams[1]) + " won";
         sendLiveNotification("FS5 final result", result + " · " + formatScore(a) + "–" + formatScore(b), "final-" + key);
@@ -2117,7 +2149,7 @@
         teams.forEach(function (m) {
             getTeamPlayerIds(m).forEach(function (id) {
                 var pts = getPlayerPoints(id);
-                if (!best || pts > best.points) best = { id: id, points: pts, team: teamLabel(m) };
+                if (pts != null && (!best || pts > best.points)) best = { id: id, points: pts, team: teamLabel(m) };
             });
         });
         if (!best || best.points <= 0) return;
@@ -2132,12 +2164,11 @@
         box.className = "score-box";
         box.innerHTML = '<strong>' + formatScore(matchup.points) + '</strong>';
         if (showProjection) {
-            var rosterInfo = state.rosterMap.get(String(matchup.roster_id));
-            var projectedTotal = Number(matchup.points || 0) + projectedRemaining(rosterInfo && rosterInfo.roster);
+            var projectedTotal = teamProjectedFinish(matchup);
             box.insertAdjacentHTML('beforeend', '<small class="score-projection">Live proj. ' + formatScore(projectedTotal) + '</small>');
         }
         var previous = state.previousScores[String(matchup.roster_id)];
-        var delta = Number(matchup.points || 0) - Number(previous == null ? matchup.points || 0 : previous);
+        var delta = matchup.points == null || previous == null || state.primingMatchups ? 0 : matchup.points - previous;
         if (showLiveActivity && Number(week) === Number(state.currentWeek) && Math.abs(delta) >= 0.5) {
             var deltaBadge = document.createElement("span"); deltaBadge.className="score-change"; deltaBadge.textContent=(delta>0?"+":"")+formatScore(delta); box.appendChild(deltaBadge);
             setTimeout(function(){ if(deltaBadge && deltaBadge.parentNode){deltaBadge.classList.add("is-hiding"); setTimeout(function(){if(deltaBadge.parentNode)deltaBadge.parentNode.removeChild(deltaBadge);},250);} },10000);
@@ -2389,7 +2420,10 @@
             // Week markets lead the grid. Every other matchup remains in its
             // established Sleeper matchup-ID order.
             if (firstPriority !== secondPriority) return firstPriority - secondPriority;
-            return Number(first[0]) - Number(second[0]);
+            var a = Number(first[0]), b = Number(second[0]);
+            if (Number.isFinite(a) && Number.isFinite(b)) return a - b;
+            if (Number.isFinite(a) !== Number.isFinite(b)) return Number.isFinite(a) ? -1 : 1;
+            return String(first[0]).localeCompare(String(second[0]), undefined, { numeric: true });
         });
     }
 
@@ -2433,7 +2467,8 @@
             groups.get(key).push(item);
         });
         if (!groups.size) {
-            grid.hidden = true; empty.hidden = Boolean(proBowl); empty.textContent = "No matchup data is available for this week."; return;
+            grid.hidden = true; empty.hidden = Boolean(proBowl); empty.textContent = "No matchup data is available for this week.";
+            renderLeagueSuperlatives(); renderWeeklyRecap(); return;
         }
         grid.hidden = false; empty.hidden = true;
         orderedMatchupEntries(groups, week).forEach(function (entry) {
@@ -2448,7 +2483,7 @@
             var head = document.createElement("div");
             head.className = "matchup-card__head";
             var matchupFinished = teamIsFinished(teams[0]) && teamIsFinished(teams[1]);
-            var isFinalMatchup = matchupFinished || week < state.currentWeek;
+            var isFinalMatchup = teams.every(function (team) { return team.points != null; }) && (matchupFinished || week < state.currentWeek);
             notifyIfMatchupFinal(teams, isFinalMatchup, week);
             var matchupState = isFinalMatchup ? 'FINAL' : (matchupHasStarted(teams[0], teams[1]) ? 'LIVE' : 'UPCOMING');
             var gotwNumber = Number(gotwMarket && gotwMarket.gotwNumber);
@@ -2527,22 +2562,32 @@
         if (state.statsWeek !== state.selectedWeek) { box.hidden = true; box.innerHTML = ''; return; }
         var groups = new Map();
         state.matchups.forEach(function (matchup) { var key = matchupKey(matchup); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(matchup); });
-        var rows = Array.from(groups.values()).filter(function (teams) { return teams.length >= 2; }).map(function (teams) { return { teams: teams.slice(0, 2), final: (state.selectedWeek < state.currentWeek) || (teamIsFinished(teams[0]) && teamIsFinished(teams[1])) }; });
+        var rows = Array.from(groups.values()).filter(function (teams) { return teams.length >= 2; }).map(function (teams) { return { teams: teams.slice(0, 2), final: teams.every(function (team) { return team.points != null; }) && ((state.selectedWeek < state.currentWeek) || (teamIsFinished(teams[0]) && teamIsFinished(teams[1]))) }; });
         if (!rows.length || !rows.every(function (row) { return row.final; })) { box.hidden = true; box.innerHTML = ''; return; }
         var high = rows.map(function (row) { return row.teams; }).reduce(function (best, teams) { return Number(teams[0].points || 0) >= Number(teams[1].points || 0) && Number(teams[0].points || 0) > best.score ? { team: teamLabel(teams[0]), score: Number(teams[0].points || 0) } : (Number(teams[1].points || 0) > best.score ? { team: teamLabel(teams[1]), score: Number(teams[1].points || 0) } : best); }, { team: '', score: -Infinity });
         var closest = rows.slice().sort(function (a, b) { return Math.abs(Number(a.teams[0].points || 0) - Number(a.teams[1].points || 0)) - Math.abs(Number(b.teams[0].points || 0) - Number(b.teams[1].points || 0)); })[0];
         var closestMargin = Math.abs(Number(closest.teams[0].points || 0) - Number(closest.teams[1].points || 0));
-        var biggestBench = rows.map(function (row) { return row.teams; }).reduce(function (best, teams) { return teams.reduce(function (currentBest, team) { var points = benchPlayerIds(team).reduce(function (sum, id) { return sum + getPlayerPoints(id); }, 0); return points > currentBest.points ? { team: teamLabel(team), points: points } : currentBest; }, best); }, { team: 'No bench scoring', points: 0 });
+        var benchComplete = true;
+        var biggestBench = { team: 'No bench scoring', points: 0 };
+        rows.forEach(function (row) {
+            row.teams.forEach(function (team) {
+                var points = benchPlayerIds(team).map(getPlayerPoints);
+                if (points.some(function (score) { return score == null; })) { benchComplete = false; return; }
+                var total = points.reduce(function (sum, score) { return sum + score; }, 0);
+                if (total > biggestBench.points) biggestBench = { team: teamLabel(team), points: total };
+            });
+        });
         var allScores = rows.reduce(function (scores, row) { return scores.concat([Number(row.teams[0].points || 0), Number(row.teams[1].points || 0)]); }, []);
         var averageScore = allScores.reduce(function (sum, score) { return sum + score; }, 0) / Math.max(1, allScores.length);
         var highOverAverage = high.score - averageScore;
         var closestTeams = teamLabel(closest.teams[0]) + ' and ' + teamLabel(closest.teams[1]);
         var closenessFact = closestMargin === 0 ? closestTeams + ' finished level.' : closestTeams + ' delivered the closest finish, separated by ' + formatScore(closestMargin) + ' points.';
-        var benchFact = biggestBench.points > 0 ? biggestBench.team + ' left ' + formatScore(biggestBench.points) + ' points on the bench.' : 'No team left a meaningful scoring swing on the bench.';
+        var benchFact = !benchComplete ? 'Bench scoring is unavailable.' : biggestBench.points > 0 ? biggestBench.team + ' left ' + formatScore(biggestBench.points) + ' points on the bench.' : 'No team left a meaningful scoring swing on the bench.';
+        var benchSummary = benchComplete ? biggestBench.team + ' · ' + formatScore(Math.max(0, biggestBench.points)) : 'Scoring unavailable';
         var recapNarrative = high.team + ' set the weekly pace with ' + formatScore(high.score) + ' points' + (highOverAverage > 0 ? ', ' + formatScore(highOverAverage) + ' above the league average.' : '.') + ' ' + closenessFact + ' ' + benchFact;
-        var shareText = 'FS5 Week ' + state.selectedWeek + ' Final Recap\n🏆 High score: ' + high.team + ' (' + formatScore(high.score) + ')\n🤏 Closest finish: ' + teamLabel(closest.teams[0]) + ' vs ' + teamLabel(closest.teams[1]) + ' (' + formatScore(closestMargin) + ' pts)\n💺 Most left on bench: ' + biggestBench.team + ' (' + formatScore(Math.max(0, biggestBench.points)) + ')\n\n' + recapNarrative;
+        var shareText = 'FS5 Week ' + state.selectedWeek + ' Final Recap\n🏆 High score: ' + high.team + ' (' + formatScore(high.score) + ')\n🤏 Closest finish: ' + teamLabel(closest.teams[0]) + ' vs ' + teamLabel(closest.teams[1]) + ' (' + formatScore(closestMargin) + ' pts)\n💺 Most left on bench: ' + benchSummary + '\n\n' + recapNarrative;
         box.hidden = false;
-        box.innerHTML = '<div class="weekly-recap__head"><strong>🏁 WEEK ' + state.selectedWeek + ' FINAL RECAP</strong><button class="weekly-recap__share" type="button">Share recap</button></div><div class="weekly-recap__stats"><div><span>HIGH SCORE</span><strong>' + esc(high.team) + ' · ' + formatScore(high.score) + '</strong></div><div><span>CLOSEST FINISH</span><strong>' + esc(teamLabel(closest.teams[0])) + ' vs ' + esc(teamLabel(closest.teams[1])) + ' · ' + formatScore(closestMargin) + '</strong></div><div><span>MOST ON BENCH</span><strong>' + esc(biggestBench.team) + ' · ' + formatScore(Math.max(0, biggestBench.points)) + '</strong></div></div><p class="weekly-recap__narrative">' + esc(recapNarrative) + '</p>';
+        box.innerHTML = '<div class="weekly-recap__head"><strong>🏁 WEEK ' + state.selectedWeek + ' FINAL RECAP</strong><button class="weekly-recap__share" type="button">Share recap</button></div><div class="weekly-recap__stats"><div><span>HIGH SCORE</span><strong>' + esc(high.team) + ' · ' + formatScore(high.score) + '</strong></div><div><span>CLOSEST FINISH</span><strong>' + esc(teamLabel(closest.teams[0])) + ' vs ' + esc(teamLabel(closest.teams[1])) + ' · ' + formatScore(closestMargin) + '</strong></div><div><span>MOST ON BENCH</span><strong>' + esc(benchSummary) + '</strong></div></div><p class="weekly-recap__narrative">' + esc(recapNarrative) + '</p>';
         box.querySelector('.weekly-recap__share').addEventListener('click', function () {
             var button = this;
             if (navigator.share) { navigator.share({ title: 'FS5 Week ' + state.selectedWeek + ' Final Recap', text: shareText }).catch(function () {}); return; }
@@ -2559,15 +2604,13 @@
         var rows = [];
         state.matchups.forEach(function (m) {
             var info = state.rosterMap.get(String(m.roster_id));
-            if (!info) return;
+            if (!info || m.points == null) return;
             var remaining = projectedRemaining(info.roster);
-            rows.push({ team: info.teamName, score: Number(m.points || 0), remaining: remaining, projected: Number(m.points || 0) + remaining });
+            rows.push({ team: info.teamName, score: m.points, remaining: remaining, projected: m.points + remaining });
         });
         rows.sort(function(a,b){return b.score-a.score;});
-        if (!rows.length) { box.hidden = true; return; }
+        if (!rows.length) { box.hidden = true; box.innerHTML = ''; return; }
         var high = rows[0], low = rows[rows.length - 1];
-        var closest = null;
-        state.matchups.forEach(function(m){ if (!closest || Math.abs(Number(m.points||0) - Number(closest.diffSource.points||0)) < closest.diff) closest = {diff: Math.abs(Number(m.points||0) - Number((closest && closest.diffSource ? closest.diffSource.points : 0))), diffSource:m}; });
         var groups = new Map(); state.matchups.forEach(function(m){ var k=matchupKey(m); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(m); });
         var weekIsConcluded = state.selectedWeek < state.currentWeek;
         if (!weekIsConcluded) {
@@ -2586,18 +2629,19 @@
             var status = gameStatus(game);
             return status === 'in_game' || status === 'complete';
         });
-        var mostLeft = rows.slice().sort(function(a,b){return b.remaining-a.remaining;})[0];
+        var projectedRows = rows.filter(function (row) { return Number.isFinite(row.projected); });
+        var mostLeft = projectedRows.slice().sort(function(a,b){return b.remaining-a.remaining;})[0];
         box.hidden = false;
         if (!weekHasStarted) {
-            var lowestProjected = rows.slice().sort(function (a, b) { return a.projected - b.projected; })[0];
+            var lowestProjected = projectedRows.slice().sort(function (a, b) { return a.projected - b.projected; })[0];
             var projectedCloseGames = [];
             groups.forEach(function (teams) {
-                if (teams.length < 2) return;
+                if (teams.length < 2 || teams.some(function (team) { return team.points == null; })) return;
                 var aInfo = state.rosterMap.get(String(teams[0].roster_id));
                 var bInfo = state.rosterMap.get(String(teams[1].roster_id));
                 var aProjected = Number(teams[0].points || 0) + projectedRemaining(aInfo && aInfo.roster);
                 var bProjected = Number(teams[1].points || 0) + projectedRemaining(bInfo && bInfo.roster);
-                projectedCloseGames.push({ a: teams[0], b: teams[1], diff: Math.abs(aProjected - bProjected) });
+                if (Number.isFinite(aProjected) && Number.isFinite(bProjected)) projectedCloseGames.push({ a: teams[0], b: teams[1], diff: Math.abs(aProjected - bProjected) });
             });
             projectedCloseGames.sort(function (a, b) { return a.diff - b.diff; });
             var highestProjectedPlayer = null;
@@ -2610,19 +2654,19 @@
                 });
             });
             box.innerHTML = '<div class="superlative-card"><span>🏆 HIGHEST SCORE</span><strong>' + esc(high.team) + '</strong><b>' + formatScore(high.score) + '</b></div>' +
-                '<div class="superlative-card"><span>💀 LOWEST PROJECTED</span><strong>' + esc(lowestProjected.team) + '</strong><b>' + formatScore(lowestProjected.projected) + ' proj.</b></div>' +
-                '<div class="superlative-card"><span>⚡ MOST PROJECTED</span><strong>' + esc(mostLeft.team) + '</strong><b>' + formatScore(mostLeft.remaining) + ' proj.</b></div>' +
+                (lowestProjected ? '<div class="superlative-card"><span>💀 LOWEST PROJECTED</span><strong>' + esc(lowestProjected.team) + '</strong><b>' + formatScore(lowestProjected.projected) + ' proj.</b></div>' : '') +
+                (mostLeft ? '<div class="superlative-card"><span>⚡ MOST PROJECTED</span><strong>' + esc(mostLeft.team) + '</strong><b>' + formatScore(mostLeft.remaining) + ' proj.</b></div>' : '') +
                 (projectedCloseGames.length ? '<div class="superlative-card"><span>🤏 CLOSEST PROJECTED MATCHUP</span><strong>' + esc(teamLabel(projectedCloseGames[0].a)) + ' vs ' + esc(teamLabel(projectedCloseGames[0].b)) + '</strong><b>' + formatScore(projectedCloseGames[0].diff) + ' pts</b></div>' : '') +
                 (highestProjectedPlayer ? '<div class="superlative-card"><span>🔥 HIGHEST PROJECTED PLAYER</span><strong>' + esc(playerName(highestProjectedPlayer.id)) + '</strong><b>' + formatScore(highestProjectedPlayer.projection) + ' proj.</b></div>' : '');
             return;
         }
         box.innerHTML = '<div class="superlative-card"><span>🏆 HIGHEST SCORE</span><strong>' + esc(high.team) + '</strong><b>' + formatScore(high.score) + '</b></div>' +
             '<div class="superlative-card"><span>💀 LOWEST SCORE</span><strong>' + esc(low.team) + '</strong><b>' + formatScore(low.score) + '</b></div>' +
-            (weekIsConcluded ? '' : '<div class="superlative-card"><span>⚡ MOST PROJECTED</span><strong>' + esc(mostLeft.team) + '</strong><b>' + formatScore(mostLeft.remaining) + ' proj.</b></div>');
+            (weekIsConcluded || !mostLeft ? '' : '<div class="superlative-card"><span>⚡ MOST PROJECTED</span><strong>' + esc(mostLeft.team) + '</strong><b>' + formatScore(mostLeft.remaining) + ' proj.</b></div>');
         var closeGames = [];
-        groups.forEach(function(t){ if(t.length>=2) closeGames.push({a:t[0],b:t[1],diff:Math.abs(Number(t[0].points||0)-Number(t[1].points||0))}); });
+        groups.forEach(function(t){ if(t.length>=2 && t.every(function(team){return team.points != null;})) closeGames.push({a:t[0],b:t[1],diff:Math.abs(t[0].points-t[1].points)}); });
         if(closeGames.length){ closeGames.sort(function(a,b){return a.diff-b.diff;}); var cg=closeGames[0]; box.insertAdjacentHTML('beforeend','<div class="superlative-card"><span>🤏 CLOSEST MATCHUP</span><strong>' + esc(teamLabel(cg.a)) + ' vs ' + esc(teamLabel(cg.b)) + '</strong><b>' + formatScore(cg.diff) + ' pts</b></div>'); }
-        var hot = null; state.matchups.forEach(function(m){ getTeamPlayerIds(m).forEach(function(id){ var prev=getPreviousPlayerPoints(id), cur=getPlayerPoints(id); if(prev!=null){var d=cur-prev; if(!hot || d>hot.delta) hot={id:id,delta:d,team:teamLabel(m)};}}); });
+        var hot = null; state.matchups.forEach(function(m){ getTeamPlayerIds(m).forEach(function(id){ var prev=getPreviousPlayerPoints(id), cur=getPlayerPoints(id); if(prev!=null && cur!=null){var d=cur-prev; if(!hot || d>hot.delta) hot={id:id,delta:d,team:teamLabel(m)};}}); });
         if(hot && hot.delta>0){
             box.insertAdjacentHTML('beforeend','<div class="superlative-card"><span>🔥 HOTTEST PLAYER</span><strong>' + esc(playerName(hot.id)) + '</strong><b>+' + formatScore(hot.delta) + '</b></div>');
         } else if (FORCE_SUPERLATIVE_DESIGN_PREVIEW && !weekIsConcluded) {
@@ -2647,7 +2691,7 @@
         var title = document.createElement("div"); title.className = "modal-matchup-title";
         var aInfo = state.rosterMap.get(String(teams[0].roster_id)); var bInfo = state.rosterMap.get(String(teams[1].roster_id));
         var gotwMarket = isGotwMatchup(teams, week);
-        var isFinalMatchup = (teamIsFinished(teams[0]) && teamIsFinished(teams[1])) || week < state.currentWeek;
+        var isFinalMatchup = teams.every(function (team) { return team.points != null; }) && ((teamIsFinished(teams[0]) && teamIsFinished(teams[1])) || week < state.currentWeek);
         var matchupState = isFinalMatchup ? "FINAL" : (matchupHasStarted(teams[0], teams[1]) ? "LIVE" : "UPCOMING");
         var gotwNumber = Number(gotwMarket && gotwMarket.gotwNumber);
         var modalHeading = gotwMarket ? "FS5 GAME OF THE WEEK " + (Number.isFinite(gotwNumber) ? "#" + gotwNumber : "") : "FS5 MATCHUP";
@@ -2678,6 +2722,7 @@
             var modalTrackClass = "modal-prob-track modal-prob-track--" + modalFavoredSide + "-favored" + (modalHasLiveGame ? " modal-prob-track--live" : "");
             var pred = document.createElement("div"); pred.className = "modal-predictor";
             pred.innerHTML = '<div class="modal-prob-labels"><b>' + esc(aInfo ? aInfo.teamName : "Team A") + ' ' + matchupPred.a.toFixed(1) + '%</b><span>WIN PROBABILITY</span><b>' + matchupPred.b.toFixed(1) + '% ' + esc(bInfo ? bInfo.teamName : "Team B") + '</b></div><div class="' + modalTrackClass + '"><div class="modal-prob-lane" aria-hidden="true"><div class="modal-prob-fill" style="width:' + matchupPred.a.toFixed(2) + '%"></div><span class="modal-prob-pulse"></span></div><div class="modal-prob-thumb" style="left:' + matchupPred.a.toFixed(2) + '%"><span class="modal-prob-badge">' + Math.max(matchupPred.a, matchupPred.b).toFixed(0) + '%</span></div></div><div class="modal-prob-meta">Projected final: <strong>' + formatScore(matchupPred.meanA) + ' – ' + formatScore(matchupPred.meanB) + '</strong> · Remaining: ' + formatScore(matchupPred.remainingA) + ' – ' + formatScore(matchupPred.remainingB) + '</div>';
+            if (!Number.isFinite(matchupPred.a)) pred.innerHTML = '<div class="prob-sub">Win probability pending · scoring data unavailable</div>';
             body.appendChild(pred);
         }
         var contextGrid = document.createElement("div"); contextGrid.className = "modal-context-grid"; body.appendChild(contextGrid);
@@ -2898,22 +2943,62 @@
     function loadReactionSnapshot() {
         try {
             var saved = JSON.parse(localStorage.getItem("fs5_live_reaction_snapshot") || "null");
-            if (!saved || !saved.saved || Date.now() - Number(saved.saved) > 30 * 60 * 1000) return null;
+            if (!saved || !saved.saved || saved.signature !== state.matchupSignature || Date.now() - Number(saved.saved) > 30 * 60 * 1000) return null;
             return saved;
         } catch (e) { return null; }
     }
 
+    function resetMatchupActivity(week, matchups) {
+        var signature = matchups && JSON.stringify([CONFIG.season, week, matchups.map(function (row) {
+            return [String(row.matchup_id), String(row.roster_id)];
+        }).sort(function (a, b) { return a.join('|').localeCompare(b.join('|')); })]);
+        if (signature && signature === state.matchupSignature) return;
+        state.matchupSignature = signature;
+        state.matchupWeek = week;
+        state.primingMatchups = true;
+        state.previousScores = {};
+        state.previousStats = {};
+        state.previousProbabilities = {};
+        state.notificationMatchupStates = {};
+        state.notificationEventTimes = {};
+        state.iceNotificationStates = {};
+        state.notificationsPrimed = false;
+        state.iceNotificationsPrimed = false;
+        state.statsReadyForNotifications = false;
+        state.eventHistory = [];
+        if (liveEventTicker) applyLiveTicker(liveEventTicker, { hidden: true, markup: '', signature: '' });
+        // Invalidate only regular matchup/player dialogs. Pro Bowl owns its own modal.
+        var regularModal = $("matchup-modal"), playerModal = $("player-modal");
+        if (regularModal) regularModal.hidden = true;
+        if (playerModal && state.openPlayerId) playerModal.hidden = true;
+        state.openPlayerId = null;
+        if (!document.querySelector('.fs5-modal:not([hidden])')) document.body.classList.remove('modal-open');
+    }
+
+    function clearRegularMatchups(week) {
+        resetMatchupActivity(week, null);
+        state.matchups = [];
+        state.playerPoints = {};
+        grid.replaceChildren();
+        grid.hidden = true;
+        ["ice-watch", "fs5-broadcast", "fs5-watching", "league-leaderboard", "league-chaos", "league-superlatives", "weekly-recap"].forEach(function (id) {
+            var box = $(id);
+            if (box) { box.hidden = true; box.replaceChildren(); }
+        });
+    }
 
     function saveReactionSnapshot() {
+        if (state.selectedWeek !== state.currentWeek || !state.statsReadyForNotifications || !state.matchupSignature) return;
         var tdKeys = ["rec_td", "rush_td", "pass_td", "def_td", "fum_td", "st_td", "kr_td", "pr_td"];
         var td = {};
-        Object.keys(state.stats || {}).forEach(function (id) {
+        var starterIds = new Set(state.matchups.flatMap(getTeamPlayerIds));
+        starterIds.forEach(function (id) {
             var stats = state.stats[id] || {};
             td[String(id)] = tdKeys.reduce(function (sum, key) { return sum + statNumber(stats, [key]); }, 0);
         });
         var scores = {};
-        state.matchups.forEach(function (m) { if (m && m.roster_id != null) scores[String(m.roster_id)] = Number(m.points || 0); });
-        try { localStorage.setItem("fs5_live_reaction_snapshot", JSON.stringify({ saved: Date.now(), td: td, scores: scores })); } catch (e) {}
+        state.matchups.forEach(function (m) { if (m.points != null) scores[String(m.roster_id)] = m.points; });
+        try { localStorage.setItem("fs5_live_reaction_snapshot", JSON.stringify({ saved: Date.now(), signature: state.matchupSignature, td: td, scores: scores })); } catch (e) {}
     }
 
 
@@ -2988,7 +3073,7 @@
         });
         return Promise.allSettled([players, feeds.stats(), feeds.projections()]).then(function (results) {
             if (requestId !== state.loadRequestId || week !== state.selectedWeek) return;
-            if (state.stats && Object.keys(state.stats).length) {
+            if (!state.primingMatchups && state.stats && Object.keys(state.stats).length) {
                 state.previousStats = state.stats;
             } else if (persisted && persisted.td) {
                 state.previousStats = {};
@@ -3014,7 +3099,9 @@
                 projections: state.projections
             });
             renderMatchups(state.matchups, week);
-            state.matchups.forEach(function (m) { if (m && m.roster_id != null) state.previousScores[String(m.roster_id)] = Number(m.points || 0); });
+            state.previousScores = {};
+            state.matchups.forEach(function (m) { if (m.points != null) state.previousScores[String(m.roster_id)] = m.points; });
+            if (state.statsReadyForNotifications) state.primingMatchups = false;
             saveReactionSnapshot();
             refreshOpenPlayerModal();
         });
@@ -3045,11 +3132,9 @@
         if (chips) {
             var oldAvailability = chips.querySelector('.player-status-badge--detail');
             if (oldAvailability) oldAvailability.remove();
-            if (eventViews) {
-                chips.children[0].textContent = "Current " + displayPoints(view && view.points);
-                chips.children[1].textContent = "Weekly projection " + displayPoints(view && view.projection);
-                if (!view) return;
-            }
+            chips.children[0].textContent = "Current " + displayPoints(eventViews ? view && view.points : getPlayerPoints(id));
+            chips.children[1].textContent = "Weekly projection " + displayPoints(eventViews ? view && view.projection : getProjection(id));
+            if (eventViews && !view) return;
             var availabilityMarkup = playerAvailabilityBadge(id, true, view);
             if (availabilityMarkup) chips.insertAdjacentHTML('beforeend', availabilityMarkup);
         }
@@ -3067,6 +3152,8 @@
         state.selectedWeek = week;
         state.loadingWeek = week;
         weekSelect.value = String(week);
+        if (state.matchupWeek !== week) clearRegularMatchups(week);
+        state.statsReadyForNotifications = false;
         restoreSupplemental(week);
         state.isLoading = true;
         grid.setAttribute("aria-busy", "true");
@@ -3082,7 +3169,20 @@
             if (requestId !== state.loadRequestId) return;
             state.nflGames = responses[0];
             state.nflGamesWeek = week;
-            var matchups = normalizeMatchups(responses[1]);
+            var canonical;
+            try {
+                canonical = window.FS5MatchupOverrides.resolveMatchups({ season: CONFIG.season, week: week, rosters: state.rosters, matchups: responses[1] });
+            } catch (error) {
+                clearRegularMatchups(week);
+                empty.hidden = false;
+                empty.textContent = "FS5 matchups could not be resolved for this week.";
+                weekContext.textContent = error.message;
+                setStatus("FS5 matchup configuration error", "error");
+                console.error("FS5 matchup resolution failed", error);
+                return;
+            }
+            resetMatchupActivity(week, canonical);
+            var matchups = normalizeMatchups(canonical);
             state.gameCache.clear();
             renderMatchups(matchups, week);
             weekContext.textContent = week === state.currentWeek ? "Current week · live scoring · adaptive auto-refresh" : CONFIG.season + " season · " + weekLabel(week);
@@ -3091,7 +3191,7 @@
         } catch (error) {
             if (requestId !== state.loadRequestId) return;
             console.error("FS5 Sleeper matchup request failed", error);
-            grid.replaceChildren(); grid.hidden = true; empty.hidden = false; empty.textContent = "Sleeper matchup data could not be loaded. Please try again.";
+            clearRegularMatchups(week); empty.hidden = false; empty.textContent = "Sleeper matchup data could not be loaded. Please try again.";
             weekContext.textContent = "Unable to load Week " + week + ". " + (error.message || "Unknown Sleeper error"); setStatus("Sleeper connection error", "error");
         } finally {
             if (requestId === state.loadRequestId) {
