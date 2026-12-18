@@ -29,7 +29,7 @@ Each page preserves its documented request grain, structured fields, ranking/tie
 - Current Year requests 2026.
 - Canonical 2026 exists, and active-season consumers request 2026 where documented.
 - Completed-season surfaces may default to 2025 until 2026 is complete.
-- Homepage phase is manually controlled and currently regular season; its current-season RPC requests 2026.
+- Homepage phase is manually controlled and currently postseason. Its current-season RPC requests 2026.
 - Homepage draft status is `Drafted`.
 - Drafts requests 2026 by default through `site_draft_page`, renders the complete 180-pick, 15-round response, and preserves historical year selection.
 - The canonical draft import and provider-specific handling, including Sleeper, belong to `database`; the frontend requires no provider-specific transformation.

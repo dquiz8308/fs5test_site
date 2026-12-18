@@ -6,7 +6,7 @@
 - Approved global navigation, responsive behavior, and Supabase-backed statistical pages are implemented.
 - The intended public presentation is implemented, with focused validation and maintenance continuing where documented.
 - Browser-loaded Excel and SheetJS are retired from the active statistical runtime.
-- The homepage is in 2026 regular-season presentation and loads the latest completed week and current leader from the existing 2026 homepage RPC.
+- The homepage is in 2026 postseason presentation and loads the latest completed week and #1 seed from the existing 2026 homepage RPC.
 - Power Lines is implemented on the homepage through the latest completed 2026 regular-season week and on Season Records for historical seasons 2012–2025.
 - Current Year requests 2026 data.
 - Completed 2025 remains the latest completed historical season and the appropriate default for completed-season views where documented.
@@ -31,7 +31,7 @@
 
 - Complete staged rollover work as source data becomes ready.
 - For future draft rollovers, advance the default year only after the canonical draft is imported and the RPC returns the complete draft; preserve historical year access.
-- When the homepage phase moves to postseason, completed, or another presentation, review whether homepage Power Lines should remain, change behavior, or be removed; no rollover decision has been made.
+- With the homepage now in postseason presentation, review whether homepage Power Lines should remain, change behavior, or be removed; no rollover decision has been made.
 - Do not infer database or SportsBook readiness from presentation alone.
 - Continue the focused production validation, DST schedule maintenance, performance review, automated coverage, rollover work, and final regression listed in `livescores/LIVESCORES_CONTEXT.md`.
 

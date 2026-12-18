@@ -32,7 +32,7 @@
             links: [
                 ["2026 Records", "nextgenstats/currentyear/index.html"],
                 ["FS5 SPORTSBOOK", "fs5book/index.html", "sportsbook"],
-                ["Live Scores", "/livescores/"]
+                ["Live Scores", window.location.protocol === "file:" ? "livescores/index.html" : "/livescores/"]
             ],
             stats: [
                 ["season", "Season", seasonNumeral],
@@ -43,10 +43,10 @@
         },
         postseason: {
             links: [
-                ["2025 Records", "nextgenstats/seasonrecords/index.html"],
+                ["2026 Records", "nextgenstats/currentyear/index.html"],
                 ["Playoff Brackets", "vault/brackets/index.html"],
                 ["Bowl Games", "vault/bowls/index.html"],
-                ["Live Scores", "/livescores/"]
+                ["Live Scores", window.location.protocol === "file:" ? "livescores/index.html" : "/livescores/", "live-scores"]
             ],
             stats: [
                 ["season", "Season", seasonNumeral],

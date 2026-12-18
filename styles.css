@@ -162,6 +162,18 @@
     gap: 10px;
 }
 
+@media (min-width: 769px) {
+    .home-season[data-home-season-status="postseason"] .home-season__actions {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        padding-block: 7px;
+    }
+
+    .home-season[data-home-season-status="postseason"] .home-season__button {
+        min-width: 0;
+        padding-inline: clamp(4px, calc(2vw - 11px), 11px);
+    }
+}
+
 .home-season__button {
     display: flex;
     align-items: center;
@@ -187,7 +199,8 @@
     background: var(--home-navy);
 }
 
-.home-season__button[href="/livescores/"] {
+.home-season__button[href="/livescores/"],
+.home-season[data-home-season-status="postseason"] .home-season__button--live-scores {
     color: #fff;
     background: var(--home-red);
 }
@@ -208,7 +221,8 @@
     color: #fff;
 }
 
-.home-season__button[href="/livescores/"] span {
+.home-season__button[href="/livescores/"] span,
+.home-season[data-home-season-status="postseason"] .home-season__button--live-scores span {
     color: #fff;
 }
 
