@@ -6,7 +6,7 @@ Last updated: 2026-12-22
 
 This is the durable feature context for the public FS5 Live Scores page. The implementation remains compatible with the site's static HTML/CSS/JavaScript architecture and Netlify deployment.
 
-- Active test-site feature branch: `live/22DEC`.
+- December 22, 2026 production synchronization branch: `sync/live/22DEC`.
 - Public route: `/livescores/`.
 - The visible navigation label is `Live`, placed immediately after Home throughout the maintained site navigation; it is active on the Live Scores page.
 - The homepage Current Season card shows `Live Scores` during `regular` and `postseason` phases only. It remains hidden during `preseason` and `completed` phases.
@@ -39,7 +39,7 @@ This is the durable feature context for the public FS5 Live Scores page. The imp
 - The commissioner supplies the matchup, season/week, custom title and artwork location. Codex resolves both stable FS5 IDs through Sleeper roster owners and `SLEEPER_TO_HISTORICAL_OWNER_IDS` in `livescores.js`. Matching ignores owner order, display names and GOTW status.
 - Ordinary assignments require configuration only. Codex inspects the artwork, verifies its path relative to `/livescores/` and independently selects primary, secondary and accent colors, body `intensity` (0–1, default 0.8), card and modal positioning, phone offsets and overlay opacity (0–1). Append one entry to `themes` in `matchup-themes.js` and retain historical entries.
 - Use the **2026 Week 15 Bloodbath Bowl** as the approved visual reference. Apply clearly visible, coordinated artwork colors across the header, team backgrounds, scores, VS circle, full probability section including remaining projections, insights, footer and matchup modal. Preserve exact card dimensions, layout, GOTW branding and the semantic colors of probability, playing time and game status indicators.
-- Retain the Week 15 Bloodbath Bowl and Pierogi Bowl themes for historical viewing. Week 16 themes remain unconfigured.
+- Retain the Week 15 Bloodbath Bowl (owners 3 and 11) and Pierogi Bowl (owners 9 and 10) themes for historical viewing. Week 16 themes remain unconfigured.
 - Visually inspect the rendered card and modal on desktop and mobile in both light and dark modes. Correct faint tints, unintended white strips, unthemed sections, poor text contrast and artwork cropping issues before reporting completion.
 
 ### Pro Bowl
@@ -54,6 +54,8 @@ This is the durable feature context for the public FS5 Live Scores page. The imp
 - Probability labels use largest remainders to total 100.0%. Display order resolves equal fractional remainders only. Bars use raw shares, and rounded percentages never determine awards.
 - `updateProBowl()` uses the existing visible-tab clock and Refresh button. Event-only polling runs every 5 seconds during play or 30 seconds when idle in the current week. Other weeks load on demand. No extra timer, overlapping event loads or event requests for blank lineups. Initialization or render failure disables only the showcase.
 
+- Disabled mode still downloads approximately 3.9 MB of hidden artwork, an accepted limitation.
+
 ### GOTW / SportsBook boundary
 
 - Supabase is authoritative for GOTW identity and spread metadata through browser-safe RPC `public.site_sportsbook_gotw_markets`, called with SportsBook season ID `1`.
@@ -62,6 +64,12 @@ This is the durable feature context for the public FS5 Live Scores page. The imp
 - Sleeper remains the presentation source for names, scores, rosters, players, and the rest of each matchup card.
 - A GOTW RPC failure leaves matchups unfeatured rather than applying stale or guessed GOTW state.
 - Root `gotw.json`, the former GOTW localStorage authority, `fs5_public_gotw_markets`, and `fs5_live_gotw_archive` are retired from runtime authority. Existing GOTW visual treatment and behavior are preserved.
+
+### Local HTML compatibility
+
+- Support both direct `file:///` access to `livescores/index.html` and the hosted `/livescores/` route. Use folder-relative asset and navigation URLs, including explicit `index.html` targets for direct-file navigation from the homepage.
+- In file mode, use public Sleeper endpoints and the direct ESPN scoreboard, filtering the downloaded player catalog to requested IDs. Hosted HTTP/HTTPS requests continue to use the existing Netlify function routes and ESPN fallback. Player news and season-stat panels require the hosted function.
+- Verify both access modes when changing shared paths or data-loading code.
 
 ### Refresh and failure behavior
 

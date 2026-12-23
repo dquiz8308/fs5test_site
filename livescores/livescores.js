@@ -113,7 +113,7 @@
 
     function api(path) {
         var url = IS_FILE_PROTOCOL
-            ? "https://api.sleeper.app/v1" + path
+            ? "https://api.sleeper.app" + (path.startsWith("/schedule/") ? path : "/v1" + path)
             : "/.netlify/functions/live-scores?source=app&path=" + encodeURIComponent(path);
         return fetchWithTimeout(url, { cache: "no-store", headers: { "Accept": "application/json" } }).then(function (response) {
             return response.text().then(function (text) {
@@ -1806,7 +1806,7 @@
             section.querySelector('.rivalry-history__status').textContent = 'Historical rivalry data is not available for this matchup.';
             return;
         }
-        var h2hUrl = '../h2h/?owner1=' + encodeURIComponent(primaryId) + '&owner2=' + encodeURIComponent(secondaryId);
+        var h2hUrl = (IS_FILE_PROTOCOL ? '../h2h/index.html' : '/h2h/') + '?owner1=' + encodeURIComponent(primaryId) + '&owner2=' + encodeURIComponent(secondaryId);
         fetchRivalryHistory(primaryId, secondaryId).then(function (data) {
             if (!section.isConnected || !data) throw new Error('No historical rivalry data returned.');
             var primary = data.primary_owner || {}, secondary = data.secondary_owner || {};
@@ -2758,6 +2758,10 @@
         section.className = 'player-news';
         section.innerHTML = '<div class="player-news__head"><h4>Latest News</h4><span>Recent web coverage</span></div><div class="player-news__body"><p class="muted">Loading news…</p></div>';
         var body = section.querySelector('.player-news__body');
+        if (IS_FILE_PROTOCOL) {
+            body.textContent = 'Player news is available on the hosted site.';
+            return section;
+        }
         fetchWithTimeout('/.netlify/functions/live-scores?source=news&player=' + encodeURIComponent(name) + '&team=' + encodeURIComponent(team), { cache: 'no-store', headers: { 'Accept': 'application/json' } })
             .then(function (response) {
                 return response.text().then(function (text) {
@@ -2843,6 +2847,10 @@
         var section = document.createElement('section');
         section.className = 'player-season';
         section.innerHTML = '<div class="player-season__head"><h4>' + CONFIG.season + ' PPR Season</h4><span>Week-by-week totals</span></div><div class="player-season__body"><p class="muted">Loading season stats…</p></div>';
+        if (IS_FILE_PROTOCOL) {
+            section.querySelector('.player-season__body').textContent = 'Season stats are available on the hosted site.';
+            return section;
+        }
         var cacheKey = CONFIG.season + '-' + week + '-' + String(id);
         var cached = state.playerSeasonStatsCache.get(cacheKey);
         if (cached && Date.now() - cached.saved < 60 * 1000) {
@@ -2927,7 +2935,7 @@
                 if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid player catalog");
                 if (IS_FILE_PROTOCOL) {
                     var filteredPlayers = {};
-                    list.forEach(function (id) { if (data && data[id]) filteredPlayers[id] = data[id]; });
+                    list.forEach(function (id) { if (data[id]) filteredPlayers[id] = data[id]; });
                     data = filteredPlayers;
                 }
                 try { localStorage.setItem(cacheKey, JSON.stringify({ saved: Date.now(), players: data })); } catch (e) {}
