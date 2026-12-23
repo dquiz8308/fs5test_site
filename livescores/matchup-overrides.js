@@ -28,7 +28,9 @@
 
     // Append one entry per affected season/week. Retain historical entries.
     // { season: 2026, week: 15, remove: [[1, 2]], add: [[1, 3]], byeOwners: [2] }
-    const OVERRIDES = [];
+    const OVERRIDES = [
+        { season: 2026, week: 16, remove: [[3, 9], [8, 5]] }
+    ];
     const knownOwners = new Set(Object.values(SLEEPER_TO_HISTORICAL_OWNER_IDS));
 
     function fail(message) {

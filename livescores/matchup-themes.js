@@ -37,6 +37,70 @@
                 compactRight: "min(-4%, 40% - 149px)",
                 compactVertical: "calc(100% + clamp(19px, 74px - 14vw, 30px))"
             }
+        },
+        {
+            season: 2026, week: 16,
+            owners: [1, 10], // Brycen and Matthew
+            title: "The R.A.N.D.O.M Bowl",
+            artwork: "../vault/brackets/artwork/2026/bowls/PS1.png",
+            primary: "#482575", secondary: "#160c36", accent: "#b45ae1",
+            intensity: 0.96,
+            card: {
+                right: "clamp(24px, 20% - 42px, 48px)", vertical: "50%", overlay: 0.08,
+                compactRight: "26%"
+            },
+            modal: {
+                right: "0%", vertical: "52%", overlay: 0.24,
+                compactRight: "-5%", compactVertical: "100%"
+            }
+        },
+        {
+            season: 2026, week: 16,
+            owners: [6, 11], // Bailey and Cody
+            title: "The Unprotected Sex Bowl",
+            artwork: "../vault/brackets/artwork/2026/bowls/PS2.png",
+            primary: "#13518b", secondary: "#58351e", accent: "#d99a2d",
+            intensity: 0.98,
+            card: {
+                right: "clamp(24px, 20% - 42px, 48px)", vertical: "77%", overlay: 0.24,
+                compactRight: "24%"
+            },
+            modal: {
+                right: "0%", vertical: "76%", overlay: 0.38,
+                compactRight: "-8%", compactVertical: "100%"
+            }
+        },
+        {
+            season: 2026, week: 16,
+            owners: [2, 12], // Will and Max
+            title: "Totino's Pizza Roll Bowl",
+            artwork: "../vault/brackets/artwork/2026/bowls/CS1.png",
+            primary: "#9b2e12", secondary: "#44211d", accent: "#ed9a38",
+            intensity: 0.98,
+            card: {
+                right: "clamp(22px, 20% - 42px, 45px)", vertical: "53%", overlay: 0.15,
+                compactRight: "25%"
+            },
+            modal: {
+                right: "0%", vertical: "60%", overlay: 0.3,
+                compactRight: "-6%", compactVertical: "100%"
+            }
+        },
+        {
+            season: 2026, week: 16,
+            owners: [7, 4], // Mike and Jordan
+            title: "The Battle of Iwo Jima",
+            artwork: "../vault/brackets/artwork/2026/bowls/CS2.png",
+            primary: "#505050", secondary: "#242424", accent: "#919191",
+            intensity: 1,
+            card: {
+                right: "clamp(24px, 20% - 42px, 48px)", vertical: "59%", overlay: 0.22,
+                compactRight: "25%"
+            },
+            modal: {
+                right: "0%", vertical: "63%", overlay: 0.34,
+                compactRight: "-6%", compactVertical: "100%"
+            }
         }
     ];
 
