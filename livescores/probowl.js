@@ -3,45 +3,45 @@
 
     // Manual event configuration. Use the season of the configured FS5 Sleeper league.
     var EVENT = {
-        enabled: true, // false hides the entire feature and stops event data loads.
+        enabled: false, // false hides the entire feature and stops event data loads.
         season: 2026,
-        week: 15, // Week 15 test. Change to 17 for the official event.
-        // Sleeper ID (team code for DEF) and fixed FS5 team name as of 2026-12-17.
+        week: 17, // Official event week.
+        // Sleeper ID (team code for DEF) and fixed FS5 fantasy team name for the event.
         // Update both fields together. An empty id means pending.
         // FLEX accepts RB, WR or TE. Use each player once across all divisions.
         starters: {
             "Smokey Road": {
-                QB: { id: "6804", fantasyTeam: "De’Vodgeball" },
-                RB1: { id: "4034", fantasyTeam: "The McCatheters" },
-                RB2: { id: "8138", fantasyTeam: "The Jaxon FS5" },
-                WR1: { id: "6794", fantasyTeam: "De’Vodgeball" },
-                WR2: { id: "8167", fantasyTeam: "The McCatheters" },
-                TE: { id: "10859", fantasyTeam: "The Jaxon FS5" },
-                FLEX: { id: "9488", fantasyTeam: "The Jaxon FS5" },
-                K: { id: "3451", fantasyTeam: "RIP King Tet" },
-                DEF: { id: "CLE", fantasyTeam: "RIP King Tet" }
+                QB: { id: "", fantasyTeam: "" },
+                RB1: { id: "", fantasyTeam: "" },
+                RB2: { id: "", fantasyTeam: "" },
+                WR1: { id: "", fantasyTeam: "" },
+                WR2: { id: "", fantasyTeam: "" },
+                TE: { id: "", fantasyTeam: "" },
+                FLEX: { id: "", fantasyTeam: "" },
+                K: { id: "", fantasyTeam: "" },
+                DEF: { id: "", fantasyTeam: "" }
             },
             "Evans": {
-                QB: { id: "9228", fantasyTeam: "Band of Gay Losers" },
-                RB1: { id: "9509", fantasyTeam: "Band of Gay Losers" },
-                RB2: { id: "6813", fantasyTeam: "The Jahmyricals" },
-                WR1: { id: "7569", fantasyTeam: "The Jahmyricals" },
-                WR2: { id: "7547", fantasyTeam: "The Draft Tankers" },
-                TE: { id: "5844", fantasyTeam: "CPAs" },
-                FLEX: { id: "5846", fantasyTeam: "CPAs" },
-                K: { id: "6083", fantasyTeam: "CPAs" },
-                DEF: { id: "SF", fantasyTeam: "The Jahmyricals" }
+                QB: { id: "", fantasyTeam: "" },
+                RB1: { id: "", fantasyTeam: "" },
+                RB2: { id: "", fantasyTeam: "" },
+                WR1: { id: "", fantasyTeam: "" },
+                WR2: { id: "", fantasyTeam: "" },
+                TE: { id: "", fantasyTeam: "" },
+                FLEX: { id: "", fantasyTeam: "" },
+                K: { id: "", fantasyTeam: "" },
+                DEF: { id: "", fantasyTeam: "" }
             },
             "Madras": {
-                QB: { id: "6770", fantasyTeam: "Chase Your Dreams" },
-                RB1: { id: "8155", fantasyTeam: "Chase Your Dreams" },
-                RB2: { id: "12474", fantasyTeam: "Marietta Micro Hawgs" },
-                WR1: { id: "5947", fantasyTeam: "Armory Road Trucks" },
-                WR2: { id: "9500", fantasyTeam: "Armory Road Trucks" },
-                TE: { id: "1466", fantasyTeam: "One last draft" },
-                FLEX: { id: "9756", fantasyTeam: "Chase Your Dreams" },
-                K: { id: "1433", fantasyTeam: "Armory Road Trucks" },
-                DEF: { id: "TB", fantasyTeam: "One last draft" }
+                QB: { id: "", fantasyTeam: "" },
+                RB1: { id: "", fantasyTeam: "" },
+                RB2: { id: "", fantasyTeam: "" },
+                WR1: { id: "", fantasyTeam: "" },
+                WR2: { id: "", fantasyTeam: "" },
+                TE: { id: "", fantasyTeam: "" },
+                FLEX: { id: "", fantasyTeam: "" },
+                K: { id: "", fantasyTeam: "" },
+                DEF: { id: "", fantasyTeam: "" }
             }
         }
     };

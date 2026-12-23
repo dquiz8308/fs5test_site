@@ -1,12 +1,12 @@
 # FS5 Live Scores Project Context
 
-Last updated: 2026-12-18
+Last updated: 2026-12-22
 
 ## Purpose and release state
 
 This is the durable feature context for the public FS5 Live Scores page. The implementation remains compatible with the site's static HTML/CSS/JavaScript architecture and Netlify deployment.
 
-- Active test-site feature branch: `livescores/feature/custom_matches`.
+- Active test-site feature branch: `live/22DEC`.
 - Public route: `/livescores/`.
 - The visible navigation label is `Live`, placed immediately after Home throughout the maintained site navigation; it is active on the Live Scores page.
 - The homepage Current Season card shows `Live Scores` during `regular` and `postseason` phases only. It remains hidden during `preseason` and `completed` phases.
@@ -32,20 +32,21 @@ This is the durable feature context for the public FS5 Live Scores page. The imp
 - Append one entry per affected season/week to `OVERRIDES`, preserving earlier entries. Example (illustrative only): `{ season: 2026, week: 15, remove: [[1, 2]], add: [[1, 3]], byeOwners: [2] }`. Use stable FS5 owner IDs in either order. Explicitly remove an existing pair before re-pairing either owner; a bye also excludes its existing pair. Conflicting entries, missing required roster rows or starters, and absent removal targets throw errors. Recheck the actual weekly Sleeper data before configuring overrides.
 - `loadWeek()` resolves canonical pairs before normalization and regular rendering. Pro Bowl continues to consume the raw weekly feed through the existing shared request cache. Regular statistics, live feed, notifications, themes and GOTW use the resolved collection; synthetic IDs sort after native IDs within the same GOTW priority. Invalid resolution clears only regular scores and competitive panels, leaving Pro Bowl independent.
 - Missing numeric scores display as a dash and unavailable forecasts remain pending. The regular reaction snapshot includes season, week and canonical matchup/roster assignments. A changed assignment or week resets competitive event state and primes notifications after supplemental data loads. Recheck active postseason data for eliminated owners; missing lineups or scores are not reconstructed by the resolver.
-- Browser integration was verified with simulated feeds and actual Week 15 Sleeper data as fixtures. The temporary 2026 Week 15 override removes Max/Chris (12/5) and adds Bailey/Brycen (6/1) for live testing only. Remove it before transferring the feature to production. Actual live scoring verification for manually created matchups remains pending.
+- Actual 2026 Week 15 live-game testing passed, including final scoring for the manually created Bailey/Brycen matchup (6/1). The temporary removal of Max/Chris (12/5) and addition of Bailey/Brycen have been cleared for production synchronization. The override configuration is empty; canonical Sleeper pairings are restored and Week 16 overrides remain unconfigured.
 
 ### Custom matchup themes
 
 - The commissioner supplies the matchup, season/week, custom title and artwork location. Codex resolves both stable FS5 IDs through Sleeper roster owners and `SLEEPER_TO_HISTORICAL_OWNER_IDS` in `livescores.js`. Matching ignores owner order, display names and GOTW status.
 - Ordinary assignments require configuration only. Codex inspects the artwork, verifies its path relative to `/livescores/` and independently selects primary, secondary and accent colors, body `intensity` (0–1, default 0.8), card and modal positioning, phone offsets and overlay opacity (0–1). Append one entry to `themes` in `matchup-themes.js` and retain historical entries.
 - Use the **2026 Week 15 Bloodbath Bowl** as the approved visual reference. Apply clearly visible, coordinated artwork colors across the header, team backgrounds, scores, VS circle, full probability section including remaining projections, insights, footer and matchup modal. Preserve exact card dimensions, layout, GOTW branding and the semantic colors of probability, playing time and game status indicators.
+- Retain the Week 15 Bloodbath Bowl and Pierogi Bowl themes for historical viewing. Week 16 themes remain unconfigured.
 - Visually inspect the rendered card and modal on desktop and mobile in both light and dark modes. Correct faint tints, unintended white strips, unthemed sections, poor text contrast and artwork cropping issues before reporting completion.
 
 ### Pro Bowl
 
 - Load `probowl.css` after `livescores.css` and `probowl.js` before `livescores.js`. The card reuses the regular matchup, identity, avatar and theme classes.
-- Edit `EVENT` in `probowl.js`. The test event is enabled for 2026 Week 15. Set `week` to 17 for the official event. The season must match the configured Sleeper league. The enabled card stays visible across week selections. Selecting the card opens a dedicated Pro Bowl matchup modal with all three division lineups side by side on desktop and stacked on mobile. Setting `enabled: false` hides the feature and skips event loads.
-- Each starter stores a Sleeper `id` and a fixed `fantasyTeam` name from the December 17, 2026 FS5 roster snapshot. Update both manually, including defenses. Transactions do not change labels. An empty `id` is pending. Duplicate IDs are excluded everywhere, as are unknown and ineligible players. FLEX accepts RB, WR or TE. No ownership checks or bench apply.
+- Actual 2026 Week 15 live testing passed, including final scoring, championship and MVP presentation. `EVENT` in `probowl.js` is now disabled and set to 2026 Week 17 for the official event, with all 27 test starter IDs and fantasy team affiliations cleared. Setting `enabled: false` hides the feature and skips event loads. When enabled, the card stays visible across week selections and opens its dedicated three-division lineup modal.
+- Before enabling the official event, enter each starter's Sleeper `id` and fixed `fantasyTeam` name manually, including defenses. Transactions do not change labels. An empty `id` is pending. Duplicate IDs are excluded everywhere, as are unknown and ineligible players. FLEX accepts RB, WR or TE. No ownership checks or bench apply.
 - `createWeekFeeds()` shares matching requests and caches. The event keeps its own weekly scores and game cache, including player modal context. Use explicit `players_points` first, then event-week stats with FS5 scoring settings. Zero and negative scores count. A valid starter without a score leaves the total unavailable.
 - `divisionForecast()` starts with actual points. For each unfinished starter add the nonnegative projection gap capped at projection × remaining fraction f (195-minute estimate, 50% if live kickoff unknown, minimum 1% until final). Only the probability model applies this cap. Division SD is the larger of 28% of Σ(|projection| × √f) and 3 × √mean(f), with finished starters at f = 0.
 - `winProbabilities()` assumes independent normal division totals and deterministically integrates the two correlated victory margins per division. These are estimates without historical calibration or player correlations. Missing starters, scores, game states or needed projections leave all odds pending. Confirmed finals use actual scores only, splitting first place equally on ties. The modal copies the card on each existing refresh.
@@ -160,6 +161,7 @@ These normal windows cover only standard Thursday, Sunday, and Monday games. Sat
 - [x] Integrate the lowercase `/livescores/` route and dedicated Netlify function.
 - [x] Complete the current desktop/mobile design and modal/H2H integration.
 - [x] Complete and integrate browser matchup overrides.
+- [x] Validate Week 15 live scoring and Pro Bowl final, championship and MVP presentation; clear temporary test configurations.
 - [x] Replace temporary GOTW JSON/localStorage authority with the approved public Supabase RPC and stable owner IDs.
 - [x] Preserve and harden the four Discord alerts with fail-closed missing-data behavior.
 - [x] Replace Discord's server-side ESPN dependency with Sleeper game state and Yahoo period data for Ice Watch only.
@@ -170,7 +172,7 @@ These normal windows cover only standard Thursday, Sunday, and Monday games. Sat
 
 ### Pending
 
-- [ ] Verify actual live scoring for manually created matchups and remove temporary Week 15 overrides before production transfer.
+- [ ] Enter official Week 17 Pro Bowl starters and affiliations, then enable the event when ready.
 - [ ] Observe and validate a qualifying production Ice Watch alert.
 - [ ] Continue production reliability/concurrency/retention monitoring.
 - [ ] Complete performance/caching review and focused automated coverage.

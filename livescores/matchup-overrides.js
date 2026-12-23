@@ -28,10 +28,7 @@
 
     // Append one entry per affected season/week. Retain historical entries.
     // { season: 2026, week: 15, remove: [[1, 2]], add: [[1, 3]], byeOwners: [2] }
-    const OVERRIDES = [
-        // TEMPORARY Week 15 testing only — not canonical FS5 history.
-        { season: 2026, week: 15, remove: [[12, 5]], add: [[6, 1]] }
-    ];
+    const OVERRIDES = [];
     const knownOwners = new Set(Object.values(SLEEPER_TO_HISTORICAL_OWNER_IDS));
 
     function fail(message) {
