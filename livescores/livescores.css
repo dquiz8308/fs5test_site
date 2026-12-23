@@ -610,3 +610,9 @@ body:not(.fs5-live-dark) .matchup-card:not(.matchup-card--gotw){background:linea
 @media(max-width:700px){.matchup-card__head{padding:7px 10px}.matchup-team{padding:10px 11px}.team-identity{gap:8px}.team-identity h3{font-size:.9rem}.team-identity span{font-size:.61rem}.team-identity small{font-size:.58rem}.score-box{min-width:62px}.score-box strong{font-size:1.48rem}.predictor{padding:8px 10px 9px}.prob-labels{gap:3px;font-size:.55rem}.prob-labels span{font-size:.52rem}.matchup-mvp{padding:5px 10px}.matchup-hint{padding:5px 10px;font-size:.57rem}}
 .fs5-live-dark .modal-matchup-title__identity>span{color:#a9bcc8}.fs5-live-dark .modal-matchup-side span{color:#dbe8ee}.fs5-live-dark .modal-matchup-avatar{background:#203645}.fs5-live-dark .modal-matchup-scoreline>strong{color:#70bdf0}.fs5-live-dark .modal-matchup-scoreline>b{background:#203645;color:#9eb4c1}.fs5-live-dark .modal-matchup-title--gotw .modal-matchup-title__identity>span{color:#fff5c9}.fs5-live-dark .modal-matchup-title--gotw .modal-matchup-side span{color:#dcefff}.fs5-live-dark .modal-matchup-title--gotw .modal-matchup-scoreline>strong{color:#fff}.fs5-live-dark .modal-matchup-title--gotw .modal-matchup-scoreline>b{background:rgba(255,255,255,.12);color:#fff5c9}
 .modal-predictor .modal-prob-lane{background:linear-gradient(90deg,#cf6267 0%,#c94e55 100%)}.modal-predictor .modal-prob-fill{background:linear-gradient(90deg,#356f9f 0%,#438abe 62%,#76b7d8 100%)!important}.modal-predictor .modal-prob-thumb{width:20px;height:20px;border-width:2px}.modal-predictor .modal-prob-badge{min-width:32px;height:18px;padding:0 4px;border-width:1px;font-size:.55rem}
+
+/* Temporary: hide Upcoming badges while reserving their layout space.
+   Non-final cards contain a predictor; Live badges also have .is-current. */
+#matchup-grid > .matchup-card:has(> .predictor) > .matchup-card__head > .matchup-card__state:not(.is-current) {
+    visibility: hidden;
+}
