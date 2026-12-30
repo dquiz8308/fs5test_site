@@ -101,6 +101,102 @@
                 right: "0%", vertical: "63%", overlay: 0.34,
                 compactRight: "-6%", compactVertical: "100%"
             }
+        },
+        {
+            season: 2026, week: 17,
+            owners: [11, 1], // Cody and Brycen
+            title: "The City of Homes Bowl",
+            artwork: "../vault/brackets/artwork/2026/bowls/F1.png",
+            primary: "#665019", secondary: "#392630", accent: "#e5a749",
+            intensity: 0.98,
+            card: {
+                right: "clamp(20px, 19% - 35px, 48px)", vertical: "57%", overlay: 0.19,
+                compactRight: "26%"
+            },
+            modal: {
+                right: "0%", vertical: "57%", overlay: 0.31,
+                compactRight: "-6%", compactVertical: "100%"
+            }
+        },
+        {
+            season: 2026, week: 17,
+            owners: [10, 6], // Matthew and Bailey
+            title: "The Bronze Chair Bowl",
+            artwork: "../vault/brackets/artwork/2026/bowls/F3.png",
+            primary: "#76401e", secondary: "#321b23", accent: "#c28346",
+            intensity: 0.98,
+            card: {
+                right: "clamp(20px, 19% - 35px, 46px)", vertical: "55%", overlay: 0.14,
+                compactRight: "25%"
+            },
+            modal: {
+                right: "0%", vertical: "58%", overlay: 0.27,
+                compactRight: "-7%", compactVertical: "100%"
+            }
+        },
+        {
+            season: 2026, week: 17,
+            owners: [3, 9], // David and Ethan
+            title: "The Crosby Studios Bowl",
+            artwork: "../vault/brackets/artwork/2026/bowls/F5.png",
+            primary: "#1b3a59", secondary: "#4c2531", accent: "#ed9c67",
+            intensity: 0.97,
+            card: {
+                right: "clamp(24px, 20% - 42px, 48px)", vertical: "48%", overlay: 0.16,
+                compactRight: "26%"
+            },
+            modal: {
+                right: "0%", vertical: "50%", overlay: 0.3,
+                compactRight: "-6%", compactVertical: "100%"
+            }
+        },
+        {
+            season: 2026, week: 17,
+            owners: [12, 4], // Max and Jordan
+            title: "The Brycen Buchanan Whinery Bowl",
+            artwork: "../vault/brackets/artwork/2026/bowls/F7.png",
+            primary: "#5c302b", secondary: "#242433", accent: "#c18348",
+            intensity: 0.97,
+            card: {
+                right: "clamp(10px, 14% - 28px, 36px)", vertical: "66%", overlay: 0.14,
+                compactRight: "24%"
+            },
+            modal: {
+                right: "0%", vertical: "67%", overlay: 0.16,
+                compactRight: "-7%", compactVertical: "100%"
+            }
+        },
+        {
+            season: 2026, week: 17,
+            owners: [2, 7], // Will and Mike
+            title: "The Cody LeeGBTQ Trans Hawg Bowl",
+            artwork: "../vault/brackets/artwork/2026/bowls/F9.png",
+            primary: "#702356", secondary: "#133952", accent: "#ef6bac",
+            intensity: 1,
+            card: {
+                right: "clamp(10px, 14% - 28px, 36px)", vertical: "63%", overlay: 0.23,
+                compactRight: "24%"
+            },
+            modal: {
+                right: "0%", vertical: "65%", overlay: 0.26,
+                compactRight: "-6%", compactVertical: "100%"
+            }
+        },
+        {
+            season: 2026, week: 17,
+            owners: [5, 8], // Chris and Keith
+            title: "The MR Memorial Bowl",
+            artwork: "../vault/brackets/artwork/2026/bowls/F11.png",
+            primary: "#79351f", secondary: "#2a1b26", accent: "#e89444",
+            intensity: 0.98,
+            card: {
+                right: "clamp(22px, 20% - 42px, 48px)", vertical: "71%", overlay: 0.12,
+                compactRight: "25%"
+            },
+            modal: {
+                right: "0%", vertical: "71%", overlay: 0.24,
+                compactRight: "-7%", compactVertical: "100%"
+            }
         }
     ];
 
